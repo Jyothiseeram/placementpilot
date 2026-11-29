@@ -2,8 +2,8 @@
 
 | Phase | Name | Status | Branch | Completed on | Tests (lint, unit, RLS, build) | Open issues | Notes |
 |---|---|---|---|---|---|---|---|
-| 0 | Existing project audit and setup | In progress | `phase-0/audit-setup` | — | lint: PASS; build: PASS; unit/check:js-only/RLS: N/A (added in Phase 1 / Phase 3) | Awaiting PR merge into `main`, `phase-0-complete` tag, and owner sign-off; structural defects documented in `docs/AUDIT_REPORT.md` | Baseline committed (`f7c13f4`, tagged `baseline-pre-blueprint`), 9 screenshots captured in `docs/baseline/`, audit & docs created |
-| 1 | Frontend foundation and design system | Not started | — | — | — | — | Depends on Phase 0 sign-off |
+| 0 | Existing project audit and setup | Done | `phase-0/audit-setup` | 2026-11-29 | lint: PASS; build: PASS; unit/check:js-only/RLS: N/A (added in Phase 1 / Phase 3) | None blocking Phase 1 (deferred CSS & stub defects logged in `docs/AUDIT_REPORT.md`) | Baseline committed (`f7c13f4`, tagged `baseline-pre-blueprint`), 9 screenshots captured in `docs/baseline/`, audit & docs merged, owner signed off |
+| 1 | Frontend foundation and design system | In progress | `phase-1/frontend-foundation` | — | — | — | Starting after Phase 0 sign-off |
 | 2 | Public landing website | Not started | — | — | — | — | Depends on Phase 1 |
 | 3 | Supabase setup and authentication | Not started | — | — | — | — | Depends on Phases 1, 2 |
 | 4 | Student dashboard | Not started | — | — | — | — | Depends on Phase 3 |
@@ -24,10 +24,9 @@
 
 ## Current focus
 
-Phase 0 (Existing Project Audit and Setup) is complete on branch `phase-0/audit-setup` pending pull request merge into `main`, `phase-0-complete` tagging, and owner review/sign-off of `docs/AUDIT_REPORT.md` before beginning Phase 1.
+Phase 0 (Existing Project Audit and Setup) is Done and signed off. Starting Phase 1 (Frontend Foundation and Design System) on branch `phase-1/frontend-foundation`.
 
 ## Blocked on owner
 
-1. Review `docs/AUDIT_REPORT.md` (notably the CSS media-query syntax bugs in `Home.css` and `Signup.css`, unrouted navbar pages in `AppRoutes.jsx`, missing `vite.config.js`, and `@types/react` / `@types/react-dom` devDependencies).
-2. Confirm approval of Phase 0 PR merge into `main` and sign off on Phase 0 before starting Phase 1.
-3. Optional cleanup approval: confirm whether 0-byte stray root files (`cd`, `common`, `dir`) and empty `assets/` directory may be deleted in a separate cleanup commit, and set `git config --global core.autocrlf false` per Section 24.2.
+1. Optional cleanup approval: confirm whether 0-byte stray root files (`cd`, `common`, `dir`), empty `assets/` directory, and template `@types/react` / `@types/react-dom` devDependencies may be removed in a separate cleanup commit.
+2. Optional local Git config: set `git config --global core.autocrlf false` per Section 24.2.

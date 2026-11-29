@@ -1,0 +1,285 @@
+
+/* =========================================
+   NAVBAR BASE
+========================================= */
+
+.navbar {
+  width: 100%;
+  background: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+}
+
+.navbar-container {
+  width: 100%;
+  max-width: 1440px;
+  min-height: 75px;
+  margin: auto;
+  padding: 0 clamp(16px, 5vw, 60px);
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+/* LOGO */
+
+.navbar-logo {
+  color: #172033;
+  font-size: 25px;
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.navbar-logo span {
+  color: #4f46e5;
+}
+
+/* DESKTOP NAVIGATION */
+
+.desktop-nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 2.5vw, 35px);
+}
+
+.nav-link {
+  color: #475569;
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.nav-link:hover {
+  color: #4f46e5;
+}
+
+/* AUTH BUTTONS */
+
+.navbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.login-btn,
+.signup-btn {
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.login-btn {
+  color: #334155;
+}
+
+.signup-btn {
+  color: white;
+  background: #4f46e5;
+  padding: 11px 20px;
+  border-radius: 8px;
+}
+
+.signup-btn:hover {
+  background: #4338ca;
+}
+
+/* =========================================
+   HAMBURGER BUTTON
+========================================= */
+
+.menu-toggle {
+  display: none;
+  width: 42px;
+  height: 42px;
+  padding: 9px;
+  background: transparent;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  cursor: pointer;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+}
+
+.menu-toggle span {
+  display: block;
+  width: 21px;
+  height: 2px;
+  background: #172033;
+  border-radius: 5px;
+  transition: 0.3s ease;
+}
+
+/* Hamburger animation */
+
+.menu-toggle.active span:nth-child(1) {
+  transform: translateY(7px) rotate(45deg);
+}
+
+.menu-toggle.active span:nth-child(2) {
+  opacity: 0;
+}
+
+.menu-toggle.active span:nth-child(3) {
+  transform: translateY(-7px) rotate(-45deg);
+}
+
+/* =========================================
+   MOBILE NAVIGATION
+========================================= */
+
+.mobile-nav {
+  display: none;
+}
+
+/* =========================================
+   TABLET AND MOBILE
+   320px - 768px
+========================================= */
+
+@media (max-width: 768px) {
+
+  .navbar-container {
+    min-height: 68px;
+    padding-inline: 16px;
+  }
+
+  .navbar-logo {
+    font-size: 22px;
+  }
+
+  .desktop-nav,
+  .navbar-actions {
+    display: none;
+  }
+
+  .menu-toggle {
+    display: flex;
+  }
+
+  .mobile-nav {
+    display: flex;
+    flex-direction: column;
+
+    position: absolute;
+    top: 100%;
+    left: 0;
+
+    width: 100%;
+    max-height: calc(100vh - 68px);
+    overflow-y: auto;
+
+    padding: 0 20px;
+
+    background: #ffffff;
+    border-bottom: 1px solid #e2e8f0;
+    box-shadow: 0 12px 20px rgba(0, 0, 0, 0.08);
+
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+
+    transform: translateY(-10px);
+    transition: 0.25s ease;
+  }
+
+  .mobile-nav.open {
+    padding-top: 12px;
+    padding-bottom: 20px;
+
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+
+    transform: translateY(0);
+  }
+
+  .mobile-nav > a {
+    display: block;
+    padding: 14px 4px;
+
+    color: #334155;
+    font-size: 16px;
+    font-weight: 500;
+    text-decoration: none;
+
+    border-bottom: 1px solid #f1f5f9;
+  }
+
+  .mobile-nav > a:hover {
+    color: #4f46e5;
+  }
+
+  .mobile-auth {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 20px;
+  }
+
+  .mobile-auth a {
+    text-align: center;
+    text-decoration: none;
+    font-weight: 600;
+    padding: 12px;
+    border-radius: 8px;
+    background: #4f46e5;
+    color: #ffffff;
+  }
+
+  .mobile-auth a:first-child {
+    background: #eef2ff;
+    color: #4f46e5;
+  }
+}
+
+/* =========================================
+   LAPTOP AND DESKTOP
+   1024px AND ABOVE
+========================================= */
+
+@media (min-width: 769px) {
+
+  .mobile-nav,
+  .menu-toggle {
+    display: none;
+  }
+
+  .desktop-nav {
+    display: flex;
+  }
+
+  .navbar-actions {
+    display: flex;
+  }
+}
+
+/* =========================================
+   SMALL MOBILE
+   320px - 375px
+========================================= */
+
+@media (max-width: 375px) {
+
+  .navbar-container {
+    min-height: 64px;
+    padding-inline: 12px;
+  }
+
+  .navbar-logo {
+    font-size: 20px;
+  }
+
+  .menu-toggle {
+    width: 40px;
+    height: 40px;
+  }
+}

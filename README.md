@@ -1,16 +1,36 @@
-# React + Vite
+# PlacementPilot
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+PlacementPilot is a placement preparation platform built with React, Vite, and Supabase (plain JavaScript / JSX — no TypeScript).
 
-Currently, two official plugins are available:
+## Prerequisites (Windows)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **Node.js LTS** (verified on `v26.13.1`) and **npm** (`11.20.0`)
+- **Git for Windows** (`git config --global core.autocrlf false` recommended; line endings are enforced via `.gitattributes`)
 
-## React Compiler
+## Local Setup
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+1. Install dependencies:
+   ```powershell
+   npm install
+   ```
+2. Environment variables:
+   - Copy `.env.example` to `.env.local` (never commit `.env.local` or any secret/service-role key).
+   - Fill `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in Phase 3 when the Supabase `dev` project is linked.
+3. Run the development server:
+   ```powershell
+   npm run dev
+   ```
+4. Available scripts:
+   - `npm run dev` — start Vite development server (`http://localhost:5173`)
+   - `npm run build` — create production bundle in `dist/`
+   - `npm run lint` — run ESLint (`eslint .`)
+   - `npm run preview` — preview the production build locally
 
-## Expanding the ESLint configuration
+## Project Documentation (`docs/`)
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+- [docs/AUDIT_REPORT.md](docs/AUDIT_REPORT.md) — Phase 0 baseline audit findings, risks, and proposed changes
+- [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) — Phase 0–18 progress tracker
+- [docs/STRUCTURE_MAP.md](docs/STRUCTURE_MAP.md) — Mapping between blueprint Section 23 target structure and existing repository files
+- [docs/DECISIONS.md](docs/DECISIONS.md) — Architecture and project decision log
+- [docs/ANTIGRAVITY_RULES.md](docs/ANTIGRAVITY_RULES.md) — Binding development rules (Section 36)
+- `docs/baseline/` — Baseline screenshots (`360`, `768`, `1280` px) captured in Phase 0

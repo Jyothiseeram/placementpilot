@@ -1,0 +1,95 @@
+.pp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-sans);
+  font-weight: var(--font-semibold);
+  cursor: pointer;
+  transition: background var(--transition-base), color var(--transition-base),
+    border-color var(--transition-base), transform var(--transition-fast);
+  white-space: nowrap;
+}
+
+.pp-btn:focus-visible {
+  outline: 3px solid var(--color-secondary-light);
+  outline-offset: 2px;
+}
+
+.pp-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.pp-btn--sm {
+  padding: 0.45rem 0.85rem;
+  font-size: var(--text-xs);
+}
+
+.pp-btn--md {
+  padding: 0.7rem 1.25rem;
+  font-size: var(--text-sm);
+}
+
+.pp-btn--lg {
+  padding: 0.85rem 1.5rem;
+  font-size: var(--text-base);
+}
+
+.pp-btn--full {
+  width: 100%;
+}
+
+.pp-btn--primary {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-text-inverse);
+}
+
+.pp-btn--primary:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
+}
+
+.pp-btn--secondary {
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.pp-btn--secondary:hover:not(:disabled) {
+  background: var(--color-primary-light);
+}
+
+.pp-btn--outline {
+  background: var(--color-surface);
+  border-color: var(--color-border);
+  color: var(--color-heading);
+}
+
+.pp-btn--outline:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.pp-btn--ghost {
+  background: transparent;
+  color: var(--color-text);
+}
+
+.pp-btn--ghost:hover:not(:disabled) {
+  background: var(--color-surface-muted);
+  color: var(--color-heading);
+}
+
+.pp-btn--danger {
+  background: var(--color-danger);
+  border-color: var(--color-danger);
+  color: var(--color-text-inverse);
+}
+
+.pp-btn--danger:hover:not(:disabled) {
+  filter: brightness(0.92);
+}

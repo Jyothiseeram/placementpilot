@@ -1,0 +1,10 @@
+.pp-confirm-message {
+  color: var(--color-text);
+  line-height: var(--leading-normal);
+}
+
+.pp-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}

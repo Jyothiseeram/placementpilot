@@ -1,9 +1,12 @@
-import AppRoutes from "./routes/AppRoutes.jsx";
+import AppProviders from "./app/providers.jsx";
+import AppRouter from "./app/router.jsx";
 
 function App() {
   return (
     <div className="app">
-      <AppRoutes />
+      <AppProviders>
+        <AppRouter />
+      </AppProviders>
     </div>
   );
 }

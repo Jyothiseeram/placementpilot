@@ -43,3 +43,15 @@ Recorded decisions starting from Blueprint Section 37 and Phase 0 audit findings
 | DEC-026 | 2026-11-29 | 0 | Stray 0-byte root files (`cd`, `common`, `dir`) and empty `assets/` directory | Preserve untouched in Phase 0 (`baseline-pre-blueprint` commit) per preservation rules; flag for owner approval to remove in a clean maintenance commit after Phase 0 sign-off. | Flagged for owner |
 | DEC-027 | 2026-11-29 | 0 | Node version pinning (`.nvmrc`) | Omit `.nvmrc` in Phase 0 because `package.json` specifies no `engines` constraint and the project builds/lints cleanly on Node LTS (`v26.13.1`). | Adopted |
 | DEC-028 | 2026-11-29 | 0 | Windows Git `core.autocrlf` | Local environment currently has `core.autocrlf=true`, which conflicts with `.gitattributes` (`* text=auto eol=lf`). Added `.gitattributes` in Phase 0 and recommend owner sets `git config --global core.autocrlf false` per Section 24.2 Step 2. | Documented |
+
+---
+
+## 3. Phase 1 Decisions
+
+| ID | Date | Phase | Topic | Decision & Rationale | Status |
+|---|---|---|---|---|---|
+| DEC-029 | 2026-11-29 | 1 | `react/no-danger` enforcement without extra dependency | Enforced `dangerouslySetInnerHTML` prohibition via ESLint's built-in `no-restricted-syntax` rule (`JSXAttribute[name.name="dangerouslySetInnerHTML"]`) instead of installing `eslint-plugin-react` outside the Phase 1 approved package list. | Adopted |
+| DEC-030 | 2026-11-29 | 1 | `PublicLayout` and `AppRoutes` preservation | Preserved `src/layouts/PublicLayout.jsx` and `src/routes/AppRoutes.jsx` at their baseline paths; `src/components/layout/PublicLayout.jsx` re-exports `../../layouts/PublicLayout.jsx`, and `src/routes/AppRoutes.jsx` delegates to `src/app/router.jsx`. | Adopted |
+| DEC-031 | 2026-11-29 | 1 | `.pp-*` class namespace for new UI primitives | Scoped all new `src/components/ui/`, `src/components/common/`, and layout shell classes under `.pp-*` and loaded `src/styles/tokens.css` before `src/index.css` so existing landing/signup styles remain 100% unchanged. | Adopted |
+| DEC-032 | 2026-11-29 | 1 | Supporting `/signup` alongside `/register` | Mounted `Signup.jsx` on both `/register` (preserving existing Navbar/Home links) and `/signup` (matching Section 23 / Phase 1 verification routes). | Adopted |
+| DEC-033 | 2026-12-05 | 1 | Owner-approved root and `@types/*` cleanup | Removed zero-byte root files (`cd`, `common`, `dir`), empty `assets/` directory, and `@types/react` + `@types/react-dom` devDependencies per owner approval and Section 12 JS-only rules. | Adopted |

@@ -1,0 +1,7 @@
+node_modules
+dist
+dist-ssr
+docs
+supabase/.temp
+supabase/.branches
+package-lock.json

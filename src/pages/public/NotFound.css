@@ -1,0 +1,42 @@
+.pp-not-found {
+  min-height: 60vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-8) var(--space-4);
+}
+
+.pp-not-found__card {
+  width: 100%;
+  max-width: 520px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.pp-not-found__code {
+  font-size: var(--text-4xl);
+  font-weight: var(--font-extrabold);
+  color: var(--color-primary);
+  line-height: 1;
+}
+
+.pp-not-found__title {
+  font-size: var(--text-2xl);
+  color: var(--color-heading);
+}
+
+.pp-not-found__desc {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.pp-not-found__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}

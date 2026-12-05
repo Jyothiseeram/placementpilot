@@ -1,0 +1,25 @@
+.pp-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.pp-card--elevated {
+  box-shadow: var(--shadow-md);
+}
+
+.pp-card--pad-none {
+  padding: 0;
+}
+
+.pp-card--pad-sm {
+  padding: var(--space-4);
+}
+
+.pp-card--pad-md {
+  padding: var(--space-6);
+}
+
+.pp-card--pad-lg {
+  padding: var(--space-8);
+}

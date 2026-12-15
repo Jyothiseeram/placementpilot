@@ -669,7 +669,9 @@
   .dashboard-card {
     padding: 18px;
   }
-  .hero-visual {
+}
+
+.hero-visual {
   position: relative;
   overflow: visible;
 }
@@ -685,6 +687,7 @@
   left: -28px;
   z-index: 3;
 }
+
 @media (max-width: 768px) {
   .floating-bottom {
     bottom: 12px;
@@ -696,6 +699,5 @@
   .floating-bottom {
     display: none;
   }
-}
 }
 

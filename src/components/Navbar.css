@@ -55,8 +55,13 @@
   transition: color 0.2s ease;
 }
 
-.nav-link:hover {
+.nav-link:hover,
+.nav-link.active {
   color: #4f46e5;
+}
+
+.nav-link.active {
+  font-weight: 700;
 }
 
 /* AUTH BUTTONS */
@@ -214,8 +219,13 @@
     border-bottom: 1px solid #f1f5f9;
   }
 
-  .mobile-nav > a:hover {
+  .mobile-nav > a:hover,
+  .mobile-nav > a.active {
     color: #4f46e5;
+  }
+
+  .mobile-nav > a.active {
+    font-weight: 700;
   }
 
   .mobile-auth {

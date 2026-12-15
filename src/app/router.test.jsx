@@ -25,6 +25,28 @@ describe("AppRouter", () => {
     expect(
       await screen.findByRole("heading", { name: "Features" })
     ).toBeInTheDocument();
+
+    renderRoute("/roadmaps");
+    expect(
+      await screen.findByRole("heading", { name: "Learning Roadmaps" })
+    ).toBeInTheDocument();
+
+    renderRoute("/practice");
+    expect(
+      await screen.findByRole("heading", {
+        name: /practice every hiring round/i,
+      })
+    ).toBeInTheDocument();
+
+    renderRoute("/about");
+    expect(
+      await screen.findByRole("heading", { name: "About PlacementPilot" })
+    ).toBeInTheDocument();
+
+    renderRoute("/forgot-password");
+    expect(
+      await screen.findByRole("heading", { name: "Reset Your Password" })
+    ).toBeInTheDocument();
   });
 
   it("renders ComingSoon for scaffolded student dashboard route", async () => {

@@ -15,6 +15,7 @@ import ComingSoon from "../components/common/ComingSoon.jsx";
 const Home = lazy(() => import("../pages/public/Home.jsx"));
 const Features = lazy(() => import("../pages/public/Features.jsx"));
 const Roadmaps = lazy(() => import("../pages/public/Roadmaps.jsx"));
+const RoadmapPreview = lazy(() => import("../pages/public/RoadmapPreview.jsx"));
 const About = lazy(() => import("../pages/public/About.jsx"));
 const Practice = lazy(() => import("../pages/student/Practice.jsx"));
 const NotFound = lazy(() => import("../pages/public/NotFound.jsx"));
@@ -22,6 +23,7 @@ const NotFound = lazy(() => import("../pages/public/NotFound.jsx"));
 // Lazy-loaded auth pages (existing locations preserved)
 const Login = lazy(() => import("../pages/auth/Login.jsx"));
 const Signup = lazy(() => import("../pages/auth/Signup.jsx"));
+const ForgotPassword = lazy(() => import("../pages/auth/ForgotPassword.jsx"));
 
 const STUDENT_COMING_SOON_ROUTES = [
   { path: ROUTES.ONBOARDING, title: "Student Onboarding" },
@@ -76,7 +78,7 @@ export function AppRouteDefinitions() {
           <Route path={ROUTES.ROADMAPS} element={<Roadmaps />} />
           <Route
             path={ROUTES.ROADMAP_PREVIEW}
-            element={<ComingSoon title="Roadmap Preview" />}
+            element={<RoadmapPreview />}
           />
           <Route path={ROUTES.PRACTICE} element={<Practice />} />
           <Route path={ROUTES.ABOUT} element={<About />} />
@@ -98,7 +100,7 @@ export function AppRouteDefinitions() {
           <Route element={<AuthLayout />}>
             <Route
               path={ROUTES.FORGOT_PASSWORD}
-              element={<ComingSoon title="Forgot Password" />}
+              element={<ForgotPassword />}
             />
             <Route
               path={ROUTES.RESET_PASSWORD}

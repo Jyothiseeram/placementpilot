@@ -1,11 +1,10 @@
-
 :root {
-  --background: #f5f7ff;
-  --surface: #ffffff;
-  --border: #e2e8f0;
-  --brand-primary: #4f46e5;
-  --heading: #172033;
-  --muted: #64748b;
+  --background: var(--color-background, #f8f6fc);
+  --surface: var(--color-surface, #ffffff);
+  --border: var(--color-border, #e9e3f0);
+  --brand-primary: var(--color-primary, #6d42c7);
+  --heading: var(--color-text-primary, #241b32);
+  --muted: var(--color-text-secondary, #746b80);
   --container-width: 1200px;
 }
 

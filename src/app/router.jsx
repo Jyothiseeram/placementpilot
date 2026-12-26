@@ -17,6 +17,10 @@ const Features = lazy(() => import("../pages/public/Features.jsx"));
 const Roadmaps = lazy(() => import("../pages/public/Roadmaps.jsx"));
 const RoadmapPreview = lazy(() => import("../pages/public/RoadmapPreview.jsx"));
 const About = lazy(() => import("../pages/public/About.jsx"));
+const TermsOfService = lazy(
+  () => import("../pages/public/TermsOfService.jsx")
+);
+const PrivacyPolicy = lazy(() => import("../pages/public/PrivacyPolicy.jsx"));
 const Practice = lazy(() => import("../pages/student/Practice.jsx"));
 const NotFound = lazy(() => import("../pages/public/NotFound.jsx"));
 
@@ -24,27 +28,62 @@ const NotFound = lazy(() => import("../pages/public/NotFound.jsx"));
 const Login = lazy(() => import("../pages/auth/Login.jsx"));
 const Signup = lazy(() => import("../pages/auth/Signup.jsx"));
 const ForgotPassword = lazy(() => import("../pages/auth/ForgotPassword.jsx"));
+const ResetPassword = lazy(() => import("../pages/auth/ResetPassword.jsx"));
+const AuthCallback = lazy(() => import("../pages/auth/AuthCallback.jsx"));
+const CheckEmail = lazy(() => import("../pages/auth/CheckEmail.jsx"));
+
+// Lazy-loaded student pages
+const StudentDashboard = lazy(
+  () => import("../pages/dashboard/StudentDashboard.jsx")
+);
+const StudentProfile = lazy(
+  () => import("../pages/student/StudentProfile.jsx")
+);
+const StudentOnboarding = lazy(
+  () => import("../pages/student/StudentOnboarding.jsx")
+);
+const AccountSettings = lazy(
+  () => import("../pages/student/AccountSettings.jsx")
+);
+const AptitudePractice = lazy(
+  () => import("../pages/student/AptitudePractice.jsx")
+);
+const AptitudeTopicWorkspace = lazy(
+  () => import("../pages/student/AptitudeTopicWorkspace.jsx")
+);
+const AptitudeQuestionWorkspace = lazy(
+  () => import("../pages/student/AptitudeQuestionWorkspace.jsx")
+);
+const TechnicalInterview = lazy(
+  () => import("../pages/student/TechnicalInterview.jsx")
+);
+const TechnicalTopicWorkspace = lazy(
+  () => import("../pages/student/TechnicalTopicWorkspace.jsx")
+);
+const InterviewQuestionWorkspace = lazy(
+  () => import("../pages/student/InterviewQuestionWorkspace.jsx")
+);
+const CompanyApplications = lazy(
+  () => import("../pages/student/CompanyApplications.jsx")
+);
+const CompanyApplicationDetail = lazy(
+  () => import("../pages/student/CompanyApplicationDetail.jsx")
+);
+
+const CodingPractice = lazy(
+  () => import("../pages/student/CodingPractice.jsx")
+);
+const CodingProblemWorkspace = lazy(
+  () => import("../pages/student/CodingProblemWorkspace.jsx")
+);
 
 const STUDENT_COMING_SOON_ROUTES = [
-  { path: ROUTES.ONBOARDING, title: "Student Onboarding" },
-  { path: ROUTES.DASHBOARD, title: "Student Dashboard" },
-  { path: ROUTES.PROFILE, title: "Student Profile" },
-  { path: ROUTES.STUDENT_ROADMAPS, title: "Learning Roadmaps" },
-  { path: ROUTES.STUDENT_ROADMAP_DETAIL, title: "Roadmap Detail" },
+  { path: ROUTES.STUDY_PLANNER, title: "Study Planner" },
+  { path: ROUTES.RESOURCES, title: "Learning Resources" },
   { path: ROUTES.PRACTICE_HUB, title: "Practice Hub" },
-  { path: ROUTES.CODING_LIST, title: "Coding Problems" },
-  { path: ROUTES.CODING_PROBLEM, title: "Coding Workspace" },
-  { path: ROUTES.APTITUDE_HOME, title: "Aptitude Preparation" },
   { path: ROUTES.MOCK_TEST_LIST, title: "Mock Tests" },
   { path: ROUTES.MOCK_TEST_ATTEMPT, title: "Mock Test Attempt" },
   { path: ROUTES.MOCK_TEST_RESULT, title: "Mock Test Result" },
-  { path: ROUTES.INTERVIEW_QUESTIONS, title: "Interview Preparation" },
-  { path: ROUTES.INTERVIEW_QUESTION_LIST, title: "Interview Questions" },
-  { path: ROUTES.INTERVIEW_QUESTION_DETAIL, title: "Interview Question Detail" },
-  { path: ROUTES.MOCK_INTERVIEW_HOME, title: "Mock Interviews" },
-  { path: ROUTES.MOCK_INTERVIEW_SESSION, title: "Mock Interview Session" },
-  { path: ROUTES.COMPANIES, title: "Company Preparation" },
-  { path: ROUTES.COMPANY_DETAIL, title: "Company Detail" },
   { path: ROUTES.RESUME_HOME, title: "Resume Builder" },
   { path: ROUTES.RESUME_EDITOR, title: "Resume Editor" },
   { path: ROUTES.ANALYTICS, title: "Progress Analytics" },
@@ -82,14 +121,8 @@ export function AppRouteDefinitions() {
           />
           <Route path={ROUTES.PRACTICE} element={<Practice />} />
           <Route path={ROUTES.ABOUT} element={<About />} />
-          <Route
-            path={ROUTES.TERMS}
-            element={<ComingSoon title="Terms of Service" />}
-          />
-          <Route
-            path={ROUTES.PRIVACY}
-            element={<ComingSoon title="Privacy Policy" />}
-          />
+          <Route path={ROUTES.TERMS} element={<TermsOfService />} />
+          <Route path={ROUTES.PRIVACY} element={<PrivacyPolicy />} />
         </Route>
 
         {/* Authentication routes */}
@@ -102,19 +135,14 @@ export function AppRouteDefinitions() {
               path={ROUTES.FORGOT_PASSWORD}
               element={<ForgotPassword />}
             />
-            <Route
-              path={ROUTES.RESET_PASSWORD}
-              element={<ComingSoon title="Reset Password" />}
-            />
-            <Route
-              path={ROUTES.AUTH_CALLBACK}
-              element={<ComingSoon title="Auth Callback" />}
-            />
-            <Route
-              path={ROUTES.CHECK_EMAIL}
-              element={<ComingSoon title="Check Your Email" />}
-            />
           </Route>
+        </Route>
+
+        {/* Recovery and email verification routes stay accessible regardless of session state */}
+        <Route element={<AuthLayout />}>
+          <Route path={ROUTES.RESET_PASSWORD} element={<ResetPassword />} />
+          <Route path={ROUTES.AUTH_CALLBACK} element={<AuthCallback />} />
+          <Route path={ROUTES.CHECK_EMAIL} element={<CheckEmail />} />
         </Route>
 
         {/* Student workspace */}
@@ -123,6 +151,109 @@ export function AppRouteDefinitions() {
             <Route
               path={ROUTES.APP_ROOT}
               element={<Navigate to={ROUTES.DASHBOARD} replace />}
+            />
+            <Route path={ROUTES.DASHBOARD} element={<StudentDashboard />} />
+            <Route path={ROUTES.PROFILE} element={<StudentProfile />} />
+            <Route path={ROUTES.ONBOARDING} element={<StudentOnboarding />} />
+            <Route path={ROUTES.ACCOUNT_SETTINGS} element={<AccountSettings />} />
+            <Route
+              path={ROUTES.STUDENT_ROADMAPS}
+              element={<Navigate to={ROUTES.COMPANIES} replace />}
+            />
+            <Route
+              path={ROUTES.STUDENT_ROADMAP_DETAIL}
+              element={<Navigate to={ROUTES.COMPANIES} replace />}
+            />
+            <Route path={ROUTES.CODING_LIST} element={<CodingPractice />} />
+            <Route
+              path={ROUTES.CODING_PROBLEM}
+              element={<CodingProblemWorkspace />}
+            />
+            <Route path={ROUTES.APTITUDE_HOME} element={<AptitudePractice />} />
+            <Route
+              path={ROUTES.APTITUDE_TOPIC}
+              element={<AptitudeTopicWorkspace />}
+            />
+            <Route
+              path={ROUTES.APTITUDE_QUESTION}
+              element={<AptitudeQuestionWorkspace />}
+            />
+            <Route
+              path={ROUTES.INTERVIEW_TECHNICAL}
+              element={<TechnicalInterview />}
+            />
+            <Route
+              path={ROUTES.INTERVIEW_TECHNICAL_TOPIC}
+              element={<TechnicalTopicWorkspace />}
+            />
+            <Route
+              path={ROUTES.INTERVIEW_TECHNICAL_QUESTION}
+              element={<InterviewQuestionWorkspace />}
+            />
+            <Route
+              path={ROUTES.INTERVIEW_HOME}
+              element={<Navigate to={ROUTES.INTERVIEW_TECHNICAL} replace />}
+            />
+            <Route
+              path={ROUTES.INTERVIEW_HR}
+              element={
+                <ComingSoon
+                  title="HR & Behavioural Preparation"
+                  description="HR question banks and STAR-framework answer guides are coming soon."
+                  backTo={ROUTES.INTERVIEW_TECHNICAL}
+                  backLabel="Go to Technical Preparation"
+                />
+              }
+            />
+            <Route
+              path={ROUTES.INTERVIEW_HR_QUESTION}
+              element={
+                <ComingSoon
+                  title="HR & Behavioural Preparation"
+                  description="HR question banks and STAR-framework answer guides are coming soon."
+                  backTo={ROUTES.INTERVIEW_TECHNICAL}
+                  backLabel="Go to Technical Preparation"
+                />
+              }
+            />
+            <Route
+              path={ROUTES.INTERVIEW_QUESTIONS}
+              element={<Navigate to={ROUTES.INTERVIEW_TECHNICAL} replace />}
+            />
+            <Route
+              path={ROUTES.INTERVIEW_QUESTION_LIST}
+              element={<Navigate to={ROUTES.INTERVIEW_TECHNICAL} replace />}
+            />
+            <Route
+              path={ROUTES.INTERVIEW_QUESTION_DETAIL}
+              element={<Navigate to={ROUTES.INTERVIEW_TECHNICAL} replace />}
+            />
+            <Route
+              path={ROUTES.MOCK_INTERVIEW_HOME}
+              element={
+                <ComingSoon
+                  title="Mock Interviews"
+                  description="Simulated mock interviews and structured feedback are coming soon."
+                  backTo={ROUTES.INTERVIEW_TECHNICAL}
+                  backLabel="Go to Technical Preparation"
+                />
+              }
+            />
+            <Route
+              path={ROUTES.MOCK_INTERVIEW_SESSION}
+              element={
+                <ComingSoon
+                  title="Mock Interviews"
+                  description="Simulated mock interviews and structured feedback are coming soon."
+                  backTo={ROUTES.INTERVIEW_TECHNICAL}
+                  backLabel="Go to Technical Preparation"
+                />
+              }
+            />
+            <Route path={ROUTES.COMPANIES} element={<CompanyApplications />} />
+            <Route
+              path={ROUTES.COMPANY_DETAIL}
+              element={<CompanyApplicationDetail />}
             />
             {STUDENT_COMING_SOON_ROUTES.map((item) => (
               <Route

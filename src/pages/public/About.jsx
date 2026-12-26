@@ -52,11 +52,10 @@ function About() {
 
         <section className="public-contact-box" aria-labelledby="contact-heading">
           <div>
-            <h2 id="contact-heading">Campus & Student Inquiries</h2>
+            <h2 id="contact-heading">Start Your Placement Beta Workspace</h2>
             <p>
-              Questions about onboarding your batch, contributing curated
-              placement guides, or sharing feedback? Reach out at{" "}
-              <strong>support@placementpilot.example</strong>.
+              Ready to organize your target companies, track your 100 DSA
+              progress, and follow structured aptitude and technical roadmaps?
             </p>
           </div>
           <Link to="/signup" className="landing-link-btn landing-link-btn--primary">

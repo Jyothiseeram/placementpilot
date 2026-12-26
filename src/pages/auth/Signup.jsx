@@ -1,55 +1,22 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
-import { Eye, EyeOff } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { ROUTES } from "../../app/routes.js";
+import AuthPasswordField from "../../components/auth/AuthPasswordField.jsx";
+import PasswordStrengthIndicator from "../../components/auth/PasswordStrengthIndicator.jsx";
 import { toast } from "../../components/ui/toast.js";
 import { usePageTitle } from "../../hooks/usePageTitle.js";
-import { LIMITS } from "../../shared/constants/limits.js";
-import {
-  isNonEmptyString,
-  isValidEmail,
-  isValidGraduationYear,
-  isValidPassword,
-} from "../../shared/utils/validators.js";
+import { toAppError } from "../../shared/errors.js";
+import { signUpWithPassword } from "../../shared/services/authService.js";
+import { validateSignupFields } from "../../shared/utils/validators.js";
 import "./Signup.css";
-
-function validateSignup(values) {
-  const errors = {};
-
-  if (!isNonEmptyString(values.fullName)) {
-    errors.fullName = "Please enter your full name.";
-  }
-
-  if (!isValidEmail(values.email)) {
-    errors.email = "Please enter a valid email address.";
-  }
-
-  if (!isValidPassword(values.password)) {
-    errors.password = `Password must be at least ${LIMITS.PASSWORD_MIN_LENGTH} characters.`;
-  }
-
-  if (values.confirmPassword !== values.password || !values.confirmPassword) {
-    errors.confirmPassword = "Passwords do not match.";
-  }
-
-  if (
-    isNonEmptyString(values.graduationYear) &&
-    !isValidGraduationYear(values.graduationYear)
-  ) {
-    errors.graduationYear = "Please enter a valid graduation year (e.g. 2027).";
-  }
-
-  if (!values.termsAccepted) {
-    errors.termsAccepted = "Please accept the Terms of Service and Privacy Policy.";
-  }
-
-  return errors;
-}
 
 function Signup() {
   usePageTitle(
     "Create Account",
     "Create your PlacementPilot student account to follow structured placement roadmaps and track readiness."
   );
+
+  const navigate = useNavigate();
 
   const [values, setValues] = useState({
     fullName: "",
@@ -61,9 +28,9 @@ function Signup() {
     termsAccepted: false,
   });
   const [errors, setErrors] = useState({});
-  const [submittedNotice, setSubmittedNotice] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [formError, setFormError] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
 
   function handleChange(field) {
     return (event) => {
@@ -76,23 +43,88 @@ function Signup() {
       if (errors[field]) {
         setErrors((prev) => ({ ...prev, [field]: undefined }));
       }
+      if (formError) {
+        setFormError("");
+      }
     };
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
-    const nextErrors = validateSignup(values);
+    if (isSubmitting) return;
+
+    const nextErrors = validateSignupFields(values);
     setErrors(nextErrors);
 
     if (Object.keys(nextErrors).length > 0) {
-      setSubmittedNotice("");
+      setSuccessMessage("");
+      setFormError("");
       return;
     }
 
-    const message =
-      "Form validated! Live account registration connects to Supabase in Phase 3.";
-    setSubmittedNotice(message);
-    toast.info(message);
+    setIsSubmitting(true);
+    setFormError("");
+    setSuccessMessage("");
+
+    try {
+      const trimmedEmail = values.email.trim();
+      const emailRedirectTo = `${window.location.origin}${ROUTES.AUTH_CALLBACK}`;
+
+      const result = await signUpWithPassword({
+        fullName: values.fullName,
+        email: trimmedEmail,
+        password: values.password,
+        collegeName: values.college,
+        graduationYear: values.graduationYear,
+        emailRedirectTo,
+      });
+
+      setValues((prev) => ({
+        ...prev,
+        password: "",
+        confirmPassword: "",
+      }));
+
+      if (result.isExistingUnconfirmedOrObfuscated) {
+        const notice =
+          "An account with this email may already exist. Try logging in, resetting your password, or resending verification.";
+        setFormError(notice);
+        toast.info(notice);
+        return;
+      }
+
+      if (result.requiresEmailConfirmation) {
+        toast.success(
+          "Account created! Please check your email to verify your address."
+        );
+        navigate(
+          `${ROUTES.CHECK_EMAIL}?email=${encodeURIComponent(trimmedEmail)}&status=pending`,
+          {
+            replace: true,
+            state: {
+              email: trimmedEmail,
+              status: "pending",
+              justRegistered: true,
+            },
+          }
+        );
+        return;
+      }
+
+      const message = "Account created successfully! Redirecting to your workspace...";
+      setSuccessMessage(message);
+      toast.success("Account created successfully!");
+      navigate(ROUTES.DASHBOARD, { replace: true });
+    } catch (err) {
+      const appError = toAppError(
+        err,
+        "Unable to create your account. Please try again."
+      );
+      setFormError(appError.message);
+      toast.error(appError.message);
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -137,10 +169,27 @@ function Signup() {
             Join PlacementPilot and start preparing today.
           </p>
 
-          <form className="signup-form" onSubmit={handleSubmit} noValidate>
-            {submittedNotice ? (
-              <div className="auth-status-banner" role="status">
-                {submittedNotice}
+          <form
+            className="signup-form"
+            onSubmit={handleSubmit}
+            noValidate
+            aria-busy={isSubmitting}
+          >
+            {formError ? (
+              <div
+                className="auth-status-banner auth-status-banner--error"
+                role="alert"
+              >
+                {formError}
+              </div>
+            ) : null}
+
+            {successMessage ? (
+              <div
+                className="auth-status-banner auth-status-banner--success"
+                role="status"
+              >
+                {successMessage}
               </div>
             ) : null}
 
@@ -154,6 +203,7 @@ function Signup() {
                 placeholder="Enter your full name"
                 value={values.fullName}
                 onChange={handleChange("fullName")}
+                disabled={isSubmitting}
                 className={errors.fullName ? "auth-input-error" : undefined}
                 aria-invalid={Boolean(errors.fullName)}
                 aria-describedby={errors.fullName ? "fullName-error" : undefined}
@@ -175,6 +225,7 @@ function Signup() {
                 placeholder="Enter your email"
                 value={values.email}
                 onChange={handleChange("email")}
+                disabled={isSubmitting}
                 className={errors.email ? "auth-input-error" : undefined}
                 aria-invalid={Boolean(errors.email)}
                 aria-describedby={errors.email ? "email-error" : undefined}
@@ -186,87 +237,39 @@ function Signup() {
               ) : null}
             </div>
 
-            {/* PASSWORD */}
-            <div className="signup-field">
-              <label htmlFor="password">Password</label>
-
-              <div className="password-input-wrapper">
-                <input
-                  id="password"
-                  type={showPassword ? "text" : "password"}
-                  autoComplete="new-password"
-                  placeholder="Create a password"
-                  value={values.password}
-                  onChange={handleChange("password")}
-                  className={errors.password ? "auth-input-error" : undefined}
-                  aria-invalid={Boolean(errors.password)}
-                  aria-describedby={errors.password ? "password-error" : undefined}
-                />
-
-                <button
-                  type="button"
-                  className="password-toggle"
-                  onClick={() => setShowPassword(!showPassword)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  aria-pressed={showPassword}
-                >
-                  {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
-                </button>
-              </div>
-              {errors.password ? (
-                <span id="password-error" className="auth-field-error" role="alert">
-                  {errors.password}
-                </span>
-              ) : null}
-            </div>
+            {/* PASSWORD + STRENGTH INDICATOR */}
+            <AuthPasswordField
+              id="password"
+              label="Password"
+              value={values.password}
+              onChange={handleChange("password")}
+              error={errors.password}
+              autoComplete="new-password"
+              placeholder="Create a password"
+              disabled={isSubmitting}
+              extraDescribedBy={
+                values.password ? "signup-password-strength" : undefined
+              }
+            >
+              <PasswordStrengthIndicator
+                password={values.password}
+                id="signup-password-strength"
+              />
+            </AuthPasswordField>
 
             {/* CONFIRM PASSWORD */}
-            <div className="signup-field">
-              <label htmlFor="confirmPassword">Confirm Password</label>
-
-              <div className="password-input-wrapper">
-                <input
-                  id="confirmPassword"
-                  type={showConfirmPassword ? "text" : "password"}
-                  autoComplete="new-password"
-                  placeholder="Confirm your password"
-                  value={values.confirmPassword}
-                  onChange={handleChange("confirmPassword")}
-                  className={errors.confirmPassword ? "auth-input-error" : undefined}
-                  aria-invalid={Boolean(errors.confirmPassword)}
-                  aria-describedby={
-                    errors.confirmPassword ? "confirmPassword-error" : undefined
-                  }
-                />
-
-                <button
-                  type="button"
-                  className="password-toggle"
-                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  aria-label={
-                    showConfirmPassword
-                      ? "Hide confirm password"
-                      : "Show confirm password"
-                  }
-                  aria-pressed={showConfirmPassword}
-                >
-                  {showConfirmPassword ? (
-                    <EyeOff size={19} />
-                  ) : (
-                    <Eye size={19} />
-                  )}
-                </button>
-              </div>
-              {errors.confirmPassword ? (
-                <span
-                  id="confirmPassword-error"
-                  className="auth-field-error"
-                  role="alert"
-                >
-                  {errors.confirmPassword}
-                </span>
-              ) : null}
-            </div>
+            <AuthPasswordField
+              id="confirmPassword"
+              label="Confirm Password"
+              value={values.confirmPassword}
+              onChange={handleChange("confirmPassword")}
+              error={errors.confirmPassword}
+              autoComplete="new-password"
+              placeholder="Confirm your password"
+              disabled={isSubmitting}
+              showLabel="Show confirm password"
+              hideLabel="Hide confirm password"
+            />
 
             {/* COLLEGE */}
             <div className="signup-field">
@@ -274,9 +277,11 @@ function Signup() {
               <input
                 id="college"
                 type="text"
+                autoComplete="organization"
                 placeholder="Enter your college name"
                 value={values.college}
                 onChange={handleChange("college")}
+                disabled={isSubmitting}
               />
             </div>
 
@@ -289,6 +294,7 @@ function Signup() {
                 placeholder="e.g. 2027"
                 value={values.graduationYear}
                 onChange={handleChange("graduationYear")}
+                disabled={isSubmitting}
                 className={errors.graduationYear ? "auth-input-error" : undefined}
                 aria-invalid={Boolean(errors.graduationYear)}
                 aria-describedby={
@@ -314,14 +320,15 @@ function Signup() {
                   type="checkbox"
                   checked={values.termsAccepted}
                   onChange={handleChange("termsAccepted")}
+                  disabled={isSubmitting}
                   aria-invalid={Boolean(errors.termsAccepted)}
                   aria-describedby={
                     errors.termsAccepted ? "termsAccepted-error" : undefined
                   }
                 />
                 <span>
-                  I agree to the <Link to="/terms">Terms of Service</Link> and{" "}
-                  <Link to="/privacy">Privacy Policy</Link>.
+                  I agree to the <Link to={ROUTES.TERMS}>Terms of Service</Link>{" "}
+                  and <Link to={ROUTES.PRIVACY}>Privacy Policy</Link>.
                 </span>
               </label>
               {errors.termsAccepted ? (
@@ -335,13 +342,27 @@ function Signup() {
               ) : null}
             </div>
 
-            <button type="submit" className="signup-button">
-              Create Account
+            <button
+              type="submit"
+              className="signup-button"
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? (
+                <>
+                  <span
+                    className="pp-spinner pp-spinner--sm auth-btn-spinner"
+                    aria-hidden="true"
+                  />
+                  Creating account...
+                </>
+              ) : (
+                "Create Account"
+              )}
             </button>
           </form>
 
           <p className="signup-login">
-            Already have an account? <Link to="/login">Login</Link>
+            Already have an account? <Link to={ROUTES.LOGIN}>Login</Link>
           </p>
         </div>
       </section>

@@ -6,7 +6,7 @@
   align-items: center;
   justify-content: center;
   padding: var(--space-4);
-  background: rgba(15, 23, 42, 0.52);
+  background: rgba(33, 21, 54, 0.56);
 }
 
 .pp-modal {
@@ -31,6 +31,49 @@
 
 .pp-modal--lg {
   max-width: 720px;
+}
+
+.pp-modal--xl {
+  max-width: 980px;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 2rem);
+  padding: 0;
+  overflow: hidden;
+}
+
+.pp-modal--xl .pp-modal__header {
+  padding: var(--space-5) var(--space-6);
+  margin-bottom: 0;
+  border-bottom: 1px solid var(--color-border-soft);
+  flex-shrink: 0;
+  background: var(--color-surface);
+}
+
+.pp-modal--xl .pp-modal__body {
+  padding: var(--space-5) var(--space-6);
+  overflow-y: auto;
+  flex: 1 1 auto;
+}
+
+.pp-modal--xl .pp-modal__footer {
+  padding: var(--space-4) var(--space-6);
+  margin-top: 0;
+  border-top: 1px solid var(--color-border-soft);
+  flex-shrink: 0;
+  background: var(--color-surface);
+}
+
+@media (max-width: 640px) {
+  .pp-modal-backdrop {
+    padding: var(--space-2);
+  }
+
+  .pp-modal--xl .pp-modal__header,
+  .pp-modal--xl .pp-modal__body,
+  .pp-modal--xl .pp-modal__footer {
+    padding: var(--space-4);
+  }
 }
 
 .pp-modal__header {

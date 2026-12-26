@@ -15,12 +15,11 @@ describe("Navbar keyboard navigation", () => {
 
     const expectedOrder = [
       screen.getByRole("link", { name: /placementpilot/i }),
-      screen.getByRole("link", { name: "Home" }),
       screen.getByRole("link", { name: "Features" }),
-      screen.getByRole("link", { name: "Roadmaps" }),
-      screen.getByRole("link", { name: "Practice" }),
+      screen.getByRole("link", { name: "How It Works" }),
+      screen.getByRole("link", { name: "Preparation Modules" }),
       screen.getByRole("link", { name: "About" }),
-      screen.getByRole("link", { name: "Login" }),
+      screen.getByRole("link", { name: "Log In" }),
       screen.getByRole("link", { name: "Get Started" }),
     ];
 
@@ -35,6 +34,12 @@ describe("Navbar keyboard navigation", () => {
     expect(screen.getByLabelText(/close navigation menu/i)).toHaveAttribute(
       "aria-expanded",
       "true"
+    );
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.getByLabelText(/open navigation menu/i)).toHaveAttribute(
+      "aria-expanded",
+      "false"
     );
   });
 });

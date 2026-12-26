@@ -13,7 +13,10 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { ROUTES } from "../../app/routes.js";
+import { useAuth } from "../../hooks/useAuth.js";
 import { useUiStore } from "../../stores/uiStore.js";
+import SignOutButton from "../auth/SignOutButton.jsx";
 import IconButton from "../ui/IconButton.jsx";
 import "./StudentLayout.css";
 import "./AdminLayout.css";
@@ -32,6 +35,8 @@ const ADMIN_NAV_ITEMS = [
  * Admin console shell with navigation sidebar, topbar, and responsive drawer.
  */
 function AdminLayout() {
+  const { user, profile } = useAuth();
+  const displayName = profile?.full_name || user?.email || "";
   const mobileDrawerOpen = useUiStore((s) => s.mobileDrawerOpen);
   const toggleMobileDrawer = useUiStore((s) => s.toggleMobileDrawer);
   const closeMobileDrawer = useUiStore((s) => s.closeMobileDrawer);
@@ -78,6 +83,10 @@ function AdminLayout() {
             <Home size={18} aria-hidden="true" />
             <span>Public Site</span>
           </Link>
+          <SignOutButton
+            redirectTo={ROUTES.LOGIN}
+            className="pp-shell__link pp-shell__signout-link"
+          />
         </div>
       </aside>
 
@@ -126,6 +135,14 @@ function AdminLayout() {
                 );
               })}
             </nav>
+
+            <div className="pp-shell__footer">
+              <SignOutButton
+                redirectTo={ROUTES.LOGIN}
+                className="pp-shell__link pp-shell__signout-link"
+                onAfterSignOut={closeMobileDrawer}
+              />
+            </div>
           </aside>
         </div>
       ) : null}
@@ -145,9 +162,20 @@ function AdminLayout() {
               <span>Admin Console</span>
             </span>
           </div>
-          <Link to="/" className="pp-shell__topbar-link">
-            Public Site
-          </Link>
+          <div className="pp-shell__topbar-actions">
+            {displayName ? (
+              <span className="pp-shell__user-pill" title={displayName}>
+                {displayName}
+              </span>
+            ) : null}
+            <Link to="/" className="pp-shell__topbar-link">
+              Public Site
+            </Link>
+            <SignOutButton
+              redirectTo={ROUTES.LOGIN}
+              className="pp-shell__signout-btn"
+            />
+          </div>
         </header>
 
         <main className="pp-shell__content">

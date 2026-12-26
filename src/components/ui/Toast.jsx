@@ -6,7 +6,7 @@ import { Toaster as SonnerToaster } from "sonner";
 function ToastProvider({ theme = "light" }) {
   return (
     <SonnerToaster
-      position="top-right"
+      position="bottom-right"
       richColors
       closeButton
       theme={theme}

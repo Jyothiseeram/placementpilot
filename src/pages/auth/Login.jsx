@@ -1,24 +1,14 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
-import { Eye, EyeOff } from "lucide-react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { ROUTES } from "../../app/routes.js";
+import AuthPasswordField from "../../components/auth/AuthPasswordField.jsx";
 import { toast } from "../../components/ui/toast.js";
+import { useAuth } from "../../hooks/useAuth.js";
 import { usePageTitle } from "../../hooks/usePageTitle.js";
-import { isNonEmptyString, isValidEmail } from "../../shared/utils/validators.js";
+import { toAppError } from "../../shared/errors.js";
+import { signInWithPassword } from "../../shared/services/authService.js";
+import { validateLoginFields } from "../../shared/utils/validators.js";
 import "./Signup.css";
-
-function validateLogin(values) {
-  const errors = {};
-
-  if (!isValidEmail(values.email)) {
-    errors.email = "Please enter a valid email address.";
-  }
-
-  if (!isNonEmptyString(values.password)) {
-    errors.password = "Please enter your password.";
-  }
-
-  return errors;
-}
 
 function Login() {
   usePageTitle(
@@ -26,10 +16,20 @@ function Login() {
     "Log in to your PlacementPilot account to continue your roadmaps, practice streaks, and readiness analytics."
   );
 
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { sessionExpired, clearSessionExpired } = useAuth();
+
+  const showSessionExpired = Boolean(
+    location.state?.sessionExpired || sessionExpired
+  );
+  const showInactiveAccount = Boolean(location.state?.inactiveAccount);
+
   const [values, setValues] = useState({ email: "", password: "" });
   const [errors, setErrors] = useState({});
-  const [showPassword, setShowPassword] = useState(false);
-  const [submittedNotice, setSubmittedNotice] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [formError, setFormError] = useState(null);
+  const [successMessage, setSuccessMessage] = useState("");
 
   function handleChange(field) {
     return (event) => {
@@ -37,23 +37,56 @@ function Login() {
       if (errors[field]) {
         setErrors((prev) => ({ ...prev, [field]: undefined }));
       }
+      if (formError) {
+        setFormError(null);
+      }
     };
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
-    const nextErrors = validateLogin(values);
+    if (isSubmitting) return;
+
+    const nextErrors = validateLoginFields(values);
     setErrors(nextErrors);
 
     if (Object.keys(nextErrors).length > 0) {
-      setSubmittedNotice("");
+      setSuccessMessage("");
+      setFormError(null);
       return;
     }
 
-    const message =
-      "Form validated! Live sign-in connects to Supabase Auth in Phase 3.";
-    setSubmittedNotice(message);
-    toast.info(message);
+    setIsSubmitting(true);
+    setFormError(null);
+    setSuccessMessage("");
+
+    try {
+      await signInWithPassword({
+        email: values.email,
+        password: values.password,
+      });
+
+      const message = "Signed in successfully. Redirecting to your workspace...";
+      clearSessionExpired?.();
+      setSuccessMessage(message);
+      setValues((prev) => ({ ...prev, password: "" }));
+      toast.success("Welcome back to PlacementPilot!");
+
+      const from = location.state?.from;
+      const redirectTarget =
+        typeof from === "string" &&
+        from.startsWith("/") &&
+        !from.startsWith("//")
+          ? from
+          : ROUTES.DASHBOARD;
+      navigate(redirectTarget, { replace: true });
+    } catch (err) {
+      const appError = toAppError(err, "Unable to sign in. Please try again.");
+      setFormError(appError);
+      toast.error(appError.message);
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -93,10 +126,54 @@ function Login() {
             Log in to continue your placement preparation.
           </p>
 
-          <form className="signup-form" onSubmit={handleSubmit} noValidate>
-            {submittedNotice ? (
-              <div className="auth-status-banner" role="status">
-                {submittedNotice}
+          <form
+            className="signup-form"
+            onSubmit={handleSubmit}
+            noValidate
+            aria-busy={isSubmitting}
+          >
+            {showSessionExpired && !formError && !successMessage ? (
+              <div
+                className="auth-status-banner auth-status-banner--warning"
+                role="status"
+              >
+                Your session has expired. Please log in again to continue.
+              </div>
+            ) : null}
+
+            {showInactiveAccount && !formError && !successMessage ? (
+              <div
+                className="auth-status-banner auth-status-banner--error"
+                role="alert"
+              >
+                Your account is inactive. Please contact support or sign in with
+                an active account.
+              </div>
+            ) : null}
+
+            {formError ? (
+              <div
+                className="auth-status-banner auth-status-banner--error"
+                role="alert"
+              >
+                <div>{formError.message}</div>
+                {formError.code === "EMAIL_NOT_CONFIRMED" ? (
+                  <Link
+                    to={`${ROUTES.CHECK_EMAIL}?email=${encodeURIComponent(values.email.trim())}&status=pending`}
+                    className="auth-banner-link"
+                  >
+                    Go to Email Verification
+                  </Link>
+                ) : null}
+              </div>
+            ) : null}
+
+            {successMessage ? (
+              <div
+                className="auth-status-banner auth-status-banner--success"
+                role="status"
+              >
+                {successMessage}
               </div>
             ) : null}
 
@@ -109,6 +186,7 @@ function Login() {
                 placeholder="Enter your email"
                 value={values.email}
                 onChange={handleChange("email")}
+                disabled={isSubmitting}
                 className={errors.email ? "auth-input-error" : undefined}
                 aria-invalid={Boolean(errors.email)}
                 aria-describedby={errors.email ? "login-email-error" : undefined}
@@ -124,55 +202,43 @@ function Login() {
               ) : null}
             </div>
 
-            <div className="signup-field">
-              <label htmlFor="login-password">Password</label>
-              <div className="password-input-wrapper">
-                <input
-                  id="login-password"
-                  type={showPassword ? "text" : "password"}
-                  autoComplete="current-password"
-                  placeholder="Enter your password"
-                  value={values.password}
-                  onChange={handleChange("password")}
-                  className={errors.password ? "auth-input-error" : undefined}
-                  aria-invalid={Boolean(errors.password)}
-                  aria-describedby={
-                    errors.password ? "login-password-error" : undefined
-                  }
-                />
-
-                <button
-                  type="button"
-                  className="password-toggle"
-                  onClick={() => setShowPassword(!showPassword)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  aria-pressed={showPassword}
-                >
-                  {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
-                </button>
-              </div>
-              {errors.password ? (
-                <span
-                  id="login-password-error"
-                  className="auth-field-error"
-                  role="alert"
-                >
-                  {errors.password}
-                </span>
-              ) : null}
-            </div>
+            <AuthPasswordField
+              id="login-password"
+              label="Password"
+              value={values.password}
+              onChange={handleChange("password")}
+              error={errors.password}
+              autoComplete="current-password"
+              placeholder="Enter your password"
+              disabled={isSubmitting}
+            />
 
             <div className="auth-forgot-row">
-              <Link to="/forgot-password">Forgot password?</Link>
+              <Link to={ROUTES.FORGOT_PASSWORD}>Forgot password?</Link>
             </div>
 
-            <button type="submit" className="signup-button">
-              Login
+            <button
+              type="submit"
+              className="signup-button"
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? (
+                <>
+                  <span
+                    className="pp-spinner pp-spinner--sm auth-btn-spinner"
+                    aria-hidden="true"
+                  />
+                  Signing in...
+                </>
+              ) : (
+                "Login"
+              )}
             </button>
           </form>
 
           <p className="signup-login">
-            Don&apos;t have an account? <Link to="/signup">Create Account</Link>
+            Don&apos;t have an account?{" "}
+            <Link to={ROUTES.REGISTER}>Create Account</Link>
           </p>
         </div>
       </section>

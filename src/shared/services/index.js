@@ -1,3 +1,19 @@
-// Platform-neutral service modules will be added starting in Phase 3.
-// Every service module must obtain its Supabase client via getSupabase().
-export {};
+export {
+  clearPendingAuthExchanges,
+  establishSessionFromTokens,
+  exchangeAuthCode,
+  fetchProfile,
+  getSession,
+  isSessionExpired,
+  mapAuthError,
+  refreshSession,
+  requestPasswordReset,
+  resendVerificationEmail,
+  signInWithPassword,
+  signOut,
+  signUpWithPassword,
+  subscribeToAuthState,
+  updatePassword,
+  updateProfile,
+  verifyAuthOtp,
+} from "./authService.js";

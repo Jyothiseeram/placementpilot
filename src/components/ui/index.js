@@ -20,3 +20,4 @@ export { default as Pagination } from "./Pagination.jsx";
 export { default as DataTable } from "./DataTable.jsx";
 export { default as ToastProvider } from "./Toast.jsx";
 export { toast } from "./toast.js";
+export { default as PageHeader } from "./PageHeader.jsx";

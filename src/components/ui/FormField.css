@@ -2,6 +2,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+  min-width: 0;
 }
 
 .pp-field__label {
@@ -17,6 +18,8 @@
 
 .pp-field__control {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   padding: 0.7rem 0.9rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);

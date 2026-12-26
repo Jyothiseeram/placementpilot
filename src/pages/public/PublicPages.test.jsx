@@ -1,8 +1,57 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it } from "vitest";
+import Home from "./Home.jsx";
 import Roadmaps from "./Roadmaps.jsx";
 import RoadmapPreview from "./RoadmapPreview.jsx";
+
+describe("Public Landing Page", () => {
+  it("renders redesigned hero, features, how-it-works, showcase tabs, and CTA links", () => {
+    render(
+      <MemoryRouter>
+        <Home />
+      </MemoryRouter>
+    );
+
+    expect(
+      screen.getByRole("heading", {
+        name: /prepare smarter\. practice better\. get placement ready\./i,
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", {
+        name: /placement preparation shouldn't be scattered\./i,
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", {
+        name: /your placement journey starts here\./i,
+      })
+    ).toBeInTheDocument();
+
+    const getStartedLinks = screen.getAllByRole("link", {
+      name: /get started free/i,
+    });
+    expect(getStartedLinks.length).toBeGreaterThanOrEqual(2);
+    getStartedLinks.forEach((link) => {
+      expect(link).toHaveAttribute("href", "/register");
+    });
+
+    expect(
+      screen.getByRole("link", { name: /already have an account\? log in/i })
+    ).toHaveAttribute("href", "/login");
+
+    // Interactive product showcase tabs
+    const codingTab = screen.getByRole("tab", { name: "Coding Practice" });
+    fireEvent.click(codingTab);
+    expect(codingTab).toHaveAttribute("aria-selected", "true");
+    expect(
+      screen.getByRole("heading", {
+        name: /100 dsa problems & coding workspace/i,
+      })
+    ).toBeInTheDocument();
+  });
+});
 
 describe("Phase 2 Public Roadmap Pages", () => {
   it("renders all 4 sample roadmaps and filters by difficulty", () => {

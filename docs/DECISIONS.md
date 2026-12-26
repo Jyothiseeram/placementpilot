@@ -26,7 +26,7 @@ Recorded decisions starting from Blueprint Section 37 and Phase 0 audit findings
 | DEC-016 | 2026-11-29 | 0 | Resume PDF export | Browser print with print stylesheet | Adopted | Ask before adding a PDF library |
 | DEC-017 | 2026-11-29 | 0 | CSV vs JSON imports | Prefer JSON import in Phase 14; keep dependencies minimal | Adopted | No |
 | DEC-018 | 2026-11-29 | 0 | Relocating existing files | Not allowed without per-file owner approval; keep all pre-existing files in place and add new Section 23 folders around them | Adopted | **Yes**, per file |
-| DEC-019 | 2026-11-29 | 0 | Coding practice delivery | Phase 7A (without code execution) first; Phase 7B (Judge0 behind `_shared/judge.js`, Python/JS/C++/Java) only after owner approval | Pending 7B | **Yes** before 7B (paid/cost) |
+| DEC-019 | 2026-11-29 | 0 | Coding practice delivery | Phase 7A / 10A (without code execution) first; Phase 7B / 10B (Judge0 behind `_shared/judge.js`, Python/JS/C++/Java) only after owner approval | Phase 10A approved; 10B pending | **Yes** before 10B (paid/cost) |
 | DEC-020 | 2026-11-29 | 0 | Mock interview format | Phase 12A self-assessed first; Phase 12B AI feedback only after owner chooses provider and approves cost | Pending 12B | **Yes** before 12B |
 | DEC-021 | 2026-11-29 | 0 | Hosting & SMTP (Phase 16) | Vercel + Resend or Brevo free tier | Pending 16 | **Yes** at Phase 16 (domain, plan, sender domain) |
 | DEC-022 | 2026-11-29 | 0 | Security & monitoring (Phase 15+) | Sentry free tier, Cloudflare Turnstile before launch, TOTP MFA for admins (`aal2` inside `is_admin()` optional) | Pending 15 | **Yes** (`aal2` policy, owner accounts) |
@@ -55,3 +55,20 @@ Recorded decisions starting from Blueprint Section 37 and Phase 0 audit findings
 | DEC-031 | 2026-11-29 | 1 | `.pp-*` class namespace for new UI primitives | Scoped all new `src/components/ui/`, `src/components/common/`, and layout shell classes under `.pp-*` and loaded `src/styles/tokens.css` before `src/index.css` so existing landing/signup styles remain 100% unchanged. | Adopted |
 | DEC-032 | 2026-11-29 | 1 | Supporting `/signup` alongside `/register` | Mounted `Signup.jsx` on both `/register` (preserving existing Navbar/Home links) and `/signup` (matching Section 23 / Phase 1 verification routes). | Adopted |
 | DEC-033 | 2026-12-05 | 1 | Owner-approved root and `@types/*` cleanup | Removed zero-byte root files (`cd`, `common`, `dir`), empty `assets/` directory, and `@types/react` + `@types/react-dom` devDependencies per owner approval and Section 12 JS-only rules. | Adopted |
+
+---
+
+## 4. Phase 10A Decisions
+
+| ID | Date | Phase | Topic | Decision & Rationale | Status |
+|---|---|---|---|---|---|
+| DEC-034 | 2026-12-17 | 10A | Coding Practice without live code execution (`Phase 10A` / `10B` split) | Per owner approval of Option A (updating `DEC-019`): deliver `/app/practice/coding` and `/app/practice/coding/:slug` using a zero-dependency accessible code editor (no Monaco), existing `questions` (`domain = 'coding'`) and `practice_attempts` tables (no new migrations), and honest `"Execution provider not configured"` states instead of simulated verdicts. Live Judge0 execution, RLS-restricted `coding_test_cases` migration, and Edge Function `judge-submit` are deferred to **Phase 10B** pending explicit owner approval of execution infrastructure. | Adopted |
+
+---
+
+## 5. Phase 11 Decisions
+
+| ID | Date | Phase | Topic | Decision & Rationale | Status |
+|---|---|---|---|---|---|
+| DEC-035 | 2026-12-17 | 11 | Protected `aptitude_answer_keys` + `SECURITY DEFINER` grading RPC (`Option 1`) | Because `questions_select_published` granted authenticated students `SELECT` on all columns of `public.questions`, client-side grading would leak answer keys and explanations before submission. Per owner-approved Option 1: created `public.aptitude_answer_keys` (admin-only RLS), revoked authenticated `SELECT` on `questions.answer_explanation`, added `guard_aptitude_attempt_integrity()` trigger, and exposed `submit_aptitude_answer()` and `get_aptitude_question_feedback()` PostgreSQL `SECURITY DEFINER` RPCs (`SET search_path = ''`, `OWNER TO postgres`). | Adopted |
+| DEC-036 | 2026-12-20 | 11 | Verified evaluation columns (`is_correct`, `evaluated_at`) on `practice_attempts` | Because `practice_attempts.status = 'attempted'` is shared by unverified coding drafts (`score IS NULL`) and evaluated incorrect aptitude attempts (`score = 0`), added nullable `is_correct BOOLEAN` and `evaluated_at TIMESTAMPTZ` columns (`chk_practice_attempts_eval_consistency`) set exclusively inside `submit_aptitude_answer()`. This prevents draft-record bypasses of `get_aptitude_question_feedback()`, protects evaluated attempts against client `UPDATE` tampering, and isolates unique solved aptitude counts cleanly from repeated attempts. | Adopted |

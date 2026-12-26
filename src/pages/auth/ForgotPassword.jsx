@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { ROUTES } from "../../app/routes.js";
 import { toast } from "../../components/ui/toast.js";
 import { usePageTitle } from "../../hooks/usePageTitle.js";
-import { isValidEmail } from "../../shared/utils/validators.js";
+import { toAppError } from "../../shared/errors.js";
+import { requestPasswordReset } from "../../shared/services/authService.js";
+import { validateForgotPasswordFields } from "../../shared/utils/validators.js";
 import "./Signup.css";
 
 function ForgotPassword() {
@@ -13,36 +16,78 @@ function ForgotPassword() {
 
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
-  const [submittedNotice, setSubmittedNotice] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [formError, setFormError] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
+    if (isSubmitting) return;
 
-    if (!isValidEmail(email)) {
-      setError("Please enter a valid email address.");
-      setSubmittedNotice("");
+    const nextErrors = validateForgotPasswordFields({ email });
+    if (nextErrors.email) {
+      setError(nextErrors.email);
+      setFormError("");
+      setSuccessMessage("");
       return;
     }
 
     setError("");
-    const message =
-      "Email validated! Password reset links connect to Supabase Auth in Phase 3.";
-    setSubmittedNotice(message);
-    toast.info(message);
+    setFormError("");
+    setSuccessMessage("");
+    setIsSubmitting(true);
+
+    try {
+      const trimmedEmail = email.trim();
+      await requestPasswordReset({
+        email: trimmedEmail,
+        redirectTo: `${window.location.origin}${ROUTES.RESET_PASSWORD}`,
+      });
+
+      const message = `If an account exists for ${trimmedEmail}, we have sent a password reset link. Please check your inbox and spam folder.`;
+      setSuccessMessage(message);
+      toast.success("Password reset instructions sent.");
+    } catch (err) {
+      const appError = toAppError(
+        err,
+        "Unable to send password reset link. Please try again."
+      );
+      setFormError(appError.message);
+      toast.error(appError.message);
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
-    <div>
+    <div className="auth-card-shell">
       <h1 className="auth-card-title">Reset Your Password</h1>
       <p className="auth-card-subtitle">
         Enter the email address associated with your account and we will send
         you a reset link.
       </p>
 
-      <form className="auth-card-form" onSubmit={handleSubmit} noValidate>
-        {submittedNotice ? (
-          <div className="auth-status-banner" role="status">
-            {submittedNotice}
+      <form
+        className="auth-card-form"
+        onSubmit={handleSubmit}
+        noValidate
+        aria-busy={isSubmitting}
+      >
+        {formError ? (
+          <div
+            className="auth-status-banner auth-status-banner--error"
+            role="alert"
+          >
+            {formError}
+          </div>
+        ) : null}
+
+        {successMessage ? (
+          <div
+            className="auth-status-banner auth-status-banner--success"
+            role="status"
+          >
+            {successMessage}
           </div>
         ) : null}
 
@@ -57,7 +102,9 @@ function ForgotPassword() {
             onChange={(event) => {
               setEmail(event.target.value);
               if (error) setError("");
+              if (formError) setFormError("");
             }}
+            disabled={isSubmitting}
             className={error ? "auth-input-error" : undefined}
             aria-invalid={Boolean(error)}
             aria-describedby={error ? "forgot-email-error" : undefined}
@@ -69,13 +116,27 @@ function ForgotPassword() {
           ) : null}
         </div>
 
-        <button type="submit" className="signup-button">
-          Send Reset Link
+        <button
+          type="submit"
+          className="signup-button"
+          disabled={isSubmitting}
+        >
+          {isSubmitting ? (
+            <>
+              <span
+                className="pp-spinner pp-spinner--sm auth-btn-spinner"
+                aria-hidden="true"
+              />
+              Sending reset link...
+            </>
+          ) : (
+            "Send Reset Link"
+          )}
         </button>
       </form>
 
       <p className="signup-login">
-        Remembered your password? <Link to="/login">Back to Login</Link>
+        Remembered your password? <Link to={ROUTES.LOGIN}>Back to Login</Link>
       </p>
     </div>
   );

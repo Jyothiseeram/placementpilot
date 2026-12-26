@@ -42,15 +42,15 @@ Maps every target path in Blueprint **Section 23** to the actual location in `D:
 | `src/lib/` (`supabaseClient.js`, `queryClient.js`, etc.) | `src/lib/queryClient.js` + `src/services/supabase.js` | Partial (`queryClient.js` Phase 1) | `queryClient.js` created in Phase 1; `supabaseClient.js` + `setSupabaseClient` wiring happens in Phase 3. |
 | `src/hooks/` | `src/hooks/` (`useAuth.js`, `useDebounce.js`, `useMediaQuery.js`, `usePageTitle.js`) | Created in Phase 1 | Web-only browser hooks |
 | `src/stores/` | `src/stores/uiStore.js` | Created in Phase 1 | Zustand UI store (`authStore.js` Phase 3, `practiceStore.js` Phase 7) |
-| `src/data/` | — | New (Phase 2) | `sampleRoadmaps.js` (Phase 2 only; deleted in Phase 6) |
+| `src/data/` | `src/data/sampleRoadmaps.js` | Created in Phase 2 | `sampleRoadmaps.js` (4 static sample roadmaps; deleted in Phase 6) |
 | `src/components/ui/` | `src/components/ui/` | Created in Phase 1 | All 21 Section 14.6 design system primitives + co-located CSS |
 | `src/components/common/` | `src/components/common/` | Populated in Phase 1 | `ErrorBoundary`, `ComingSoon`, `PageLoader`, `EmptyState`, `ErrorState` |
 | `src/components/layout/` | `src/components/layout/` + `src/layouts/PublicLayout.jsx` | Created in Phase 1 (existing preserved) | `PublicLayout.jsx` in `src/components/layout/` re-exports `src/layouts/PublicLayout.jsx`; `AuthLayout`, `StudentLayout`, `AdminLayout` added in `src/components/layout/`. |
-| `src/components/landing/` | Inline inside `src/pages/public/Home.jsx` & `Home.css` | Partial | Hero, Dashboard preview card, and Floating motivational card currently live directly inside `Home.jsx`. Phase 1/2 may extract reusable pieces additively while preserving classes/appearance. |
+| `src/components/landing/` | `src/components/landing/` + hero inside `Home.jsx` | Created in Phase 2 | Preserved Hero, DashboardPreviewCard, and FloatingCard in `Home.jsx`; added `ProblemSection`, `FeaturesGrid`, `HowItWorksSection`, `RoadmapPreviewSection`, `ReadinessPreviewSection`, `CtaSection`, `landingData.js`, and `LandingSections.css`. |
 | `src/components/{dashboard,roadmap,practice,...}/` | — | New (Phases 4–14) | Feature-domain components |
-| `src/pages/public/` | `src/pages/public/Home.jsx`, `Home.css`, `About.jsx`, `Features.jsx`, `Roadmaps.jsx` | Existing (partial) | `Home.jsx` implemented; `About`, `Features`, `Roadmaps` are stubs and **not wired** in `AppRoutes.jsx`. `RoadmapPreview`, `Terms`, `Privacy`, `NotFound` are new in Phase 1/2. |
-| `src/pages/public/Practice.jsx` (target) | `src/pages/student/Practice.jsx` | Existing in `src/pages/student/` | Currently a 9-line stub in `src/pages/student/Practice.jsx` and not wired in `AppRoutes.jsx`. Keep file in place; Phase 1/2 wires `/practice` public preview or Phase 7 student practice as planned. |
-| `src/pages/auth/` | `src/pages/auth/Signup.jsx`, `Signup.css`, `Login.jsx` | Existing (partial) | `Signup.jsx` is UI-only; `Login.jsx` is a 9-line stub. `ForgotPassword`, `ResetPassword`, `AuthCallback`, `CheckEmail` are new in Phase 3. |
+| `src/pages/public/` | `src/pages/public/{Home,Features,Roadmaps,RoadmapPreview,About,NotFound}.jsx` | Updated in Phase 2 | `Home`, `Features`, `Roadmaps`, `RoadmapPreview`, `About`, `NotFound` implemented; `Terms` & `Privacy` added in Phase 16. |
+| `src/pages/public/Practice.jsx` (target) | `src/pages/student/Practice.jsx` | Updated in Phase 2 (path preserved) | Kept in `src/pages/student/Practice.jsx` per preservation rule; implements the public Practice marketing page for `/practice`. |
+| `src/pages/auth/` | `src/pages/auth/{Signup,Login,ForgotPassword}.jsx` + `Signup.css` | Updated in Phase 2 (UI only) | `Signup`, `Login`, and `ForgotPassword` UI shells with inline validation and password toggles; Supabase auth wiring starts in Phase 3. |
 | `src/pages/student/` | `src/pages/student/Practice.jsx` | Existing (1 stub) | Remaining student pages new in Phases 4–13 |
 | `src/pages/admin/` | — | New (Phase 14) | Admin pages |
 | `src/styles/` | `src/styles/tokens.css`, `src/index.css`, `src/App.css`, plus `Navbar.css`, `Home.css`, `Signup.css` | Created `tokens.css` (existing preserved) | `src/styles/tokens.css` added in Phase 1 and imported before `index.css`; pre-existing stylesheets preserved untouched. |
@@ -62,7 +62,7 @@ Maps every target path in Blueprint **Section 23** to the actual location in `D:
 
 | Section 23 Target | Actual Existing Path | Status | Notes |
 |---|---|---|---|
-| `supabase/config.toml` | `supabase/config.jsonc` | Existing (JSONC format) | Local Supabase CLI config present (`project_id: "placementpilot"`). Reconcile in Phase 3. |
-| `supabase/migrations/` | `supabase/snippets/public.profiles.sql` | Existing snippet only | No `migrations/` folder yet. Snippet contains a draft `public.profiles` table + trigger; Phase 3 will create proper timestamped migrations. |
-| `supabase/seed.sql`, `seed-data/`, `tests/`, `functions/` | — | New (Phases 3–15) | Created in their respective phases |
+| `supabase/config.toml` | `supabase/config.jsonc` | Reconciled (Phase 3) | Authoritative CLI v3.4.0 JSONC config updated for dev Auth (`localhost:5173`, redirects, min password `8`, confirmations `true`). |
+| `supabase/migrations/` | `supabase/migrations/20261215180000_profiles_and_auth.sql` | Created locally (Phase 3, not applied) | Supersedes draft `supabase/snippets/public.profiles.sql` with RLS, triggers, helpers, scoped admin RPCs, and explicit grants. |
+| `supabase/seed.sql`, `seed-data/`, `tests/`, `functions/` | `supabase/tests/profiles_and_auth.test.sql` + pending Phases 3–15 | Partial (`profiles_and_auth.test.sql` Phase 3, not executed) | pgTAP RLS & auth trigger tests created locally; functions/seed pending later steps/phases. |
 | `mobile/` | — | New (Phase 17) | Blocked until Phase 16 + Backend Stability Gate (Section 26) pass |

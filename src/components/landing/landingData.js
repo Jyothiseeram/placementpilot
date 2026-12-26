@@ -1,15 +1,24 @@
 import {
+  Activity,
   BarChart3,
   BookOpen,
+  Brain,
   Briefcase,
   Building2,
   Calculator,
   CheckCircle2,
+  ClipboardList,
   Code2,
+  Compass,
+  Cpu,
   FileText,
+  FolderKanban,
+  GitBranch,
   Layers,
+  LayoutDashboard,
   Map,
   MessageSquare,
+  RefreshCw,
   ShieldCheck,
   Sparkles,
   Target,
@@ -19,112 +28,220 @@ import {
   Users,
 } from "lucide-react";
 
+export const HERO_TRUST_ITEMS = [
+  "Personalized preparation",
+  "Progress tracking",
+  "Structured learning",
+];
+
 export const PROBLEM_ITEMS = [
   {
-    title: "Scattered Preparation",
+    title: "Preparing without a structured plan",
     description:
-      "Students juggle separate sites for coding, aptitude tests, interview notes, and resumes without seeing the big picture.",
-    icon: Layers,
+      "Jumping between disconnected playlists and random tutorials leaves students unsure which topic actually matters next.",
+    icon: Compass,
   },
   {
-    title: "No Clear Sequence",
+    title: "Not knowing which skills companies expect",
     description:
-      "Without a role-based roadmap, it is hard to know what to study next or how much time to invest per subject.",
-    icon: Map,
-  },
-  {
-    title: "Blind Readiness",
-    description:
-      "Solving random questions hides weak topics. Students walk into placement drives unsure if they are truly ready.",
+      "Job descriptions list dozens of expectations, making it difficult to pinpoint the exact concepts and rounds a company tests.",
     icon: Target,
+  },
+  {
+    title: "Tracking applications across different platforms",
+    description:
+      "Spreadsheets, sticky notes, and browser bookmarks quickly fall out of sync with upcoming rounds and study priorities.",
+    icon: FolderKanban,
+  },
+  {
+    title: "Practicing without measuring progress",
+    description:
+      "Solving isolated problems hides weak subjects and gives no reliable view of how ready you are for upcoming drives.",
+    icon: Activity,
   },
 ];
 
 export const HOME_FEATURES = [
   {
-    title: "Role-Based Roadmaps",
+    id: "companies",
+    title: "Company Applications",
     description:
-      "Follow step-by-step preparation plans tailored to SDE, full-stack, analyst, and campus placement tracks.",
-    icon: Map,
-  },
-  {
-    title: "DSA & Coding Bank",
-    description:
-      "Practise curated coding problems filtered by topic, difficulty, and company tags with personal notes.",
-    icon: Code2,
-  },
-  {
-    title: "Aptitude & Mock Tests",
-    description:
-      "Drill quant, logical, and verbal MCQs with instant explanations plus timed full-length mock tests.",
-    icon: Calculator,
-  },
-  {
-    title: "Technical Interview Prep",
-    description:
-      "Revise OOP, DBMS, OS, Computer Networks, and SQL with model answers and confidence ratings.",
-    icon: BookOpen,
-  },
-  {
-    title: "HR & Behavioural Bank",
-    description:
-      "Structure clear answers using proven frameworks like STAR and save personal talking points.",
-    icon: MessageSquare,
-  },
-  {
-    title: "Company-Specific Tracks",
-    description:
-      "Review hiring rounds, eligibility rules, preparation tips, and tagged questions per company.",
+      "Manage company applications, job descriptions, responsibilities, selection rounds, and required skills.",
     icon: Building2,
+    moduleTab: "companies",
+    ctaLabel: "Preview applications",
   },
   {
-    title: "Resume Builder & Vault",
+    id: "roadmap",
+    title: "Personalized Roadmaps",
     description:
-      "Craft ATS-friendly resumes with live preview and PDF export, or upload PDFs to private storage.",
-    icon: FileText,
+      "Automatically generate company-specific preparation roadmaps based on job requirements and skill gaps.",
+    icon: Map,
+    moduleTab: "roadmap",
+    ctaLabel: "Preview roadmap",
   },
   {
-    title: "Mock Interview Sessions",
+    id: "aptitude",
+    title: "Aptitude Practice",
     description:
-      "Simulate timed technical and HR rounds from templates, score yourself, and review weak spots.",
-    icon: Timer,
+      "Practice quantitative aptitude, logical reasoning, verbal ability, and other assessment topics with progress tracking.",
+    icon: Brain,
+    moduleTab: "aptitude",
+    ctaLabel: "Preview aptitude",
   },
   {
-    title: "Readiness Analytics",
+    id: "technical",
+    title: "Technical Preparation",
     description:
-      "Turn real practice history into per-topic mastery bars, daily streaks, and a weighted readiness score.",
-    icon: BarChart3,
+      "Organize technical subjects, concepts, interview questions, and learning progress.",
+    icon: Cpu,
+    moduleTab: "technical",
+    ctaLabel: "Preview technical prep",
+  },
+  {
+    id: "coding",
+    title: "Coding Practice",
+    description:
+      "Practice DSA problems, track solved questions, and monitor coding performance.",
+    icon: Code2,
+    moduleTab: "coding",
+    ctaLabel: "Preview coding tracker",
+  },
+  {
+    id: "dashboard",
+    title: "Student Dashboard",
+    description:
+      "Monitor overall preparation, completed topics, coding activity, aptitude performance, and placement readiness.",
+    icon: LayoutDashboard,
+    moduleTab: "dashboard",
+    ctaLabel: "Preview dashboard",
   },
 ];
 
 export const HOW_IT_WORKS_STEPS = [
   {
     step: "01",
-    title: "Set Your Profile & Goal",
+    title: "Add Your Target Companies",
     description:
-      "Pick your branch, graduation year, and target placement role during quick onboarding.",
-    icon: UserCheck,
+      "Enter company details, job descriptions, and hiring requirements.",
+    icon: ClipboardList,
   },
   {
     step: "02",
-    title: "Follow a Structured Roadmap",
+    title: "Identify Skill Gaps",
     description:
-      "Enrol in a guided roadmap and check off topics, resources, and practice milestones.",
-    icon: Map,
+      "Compare company requirements with your existing skills and preparation progress.",
+    icon: Target,
   },
   {
     step: "03",
-    title: "Practise Across All Rounds",
+    title: "Follow Your Roadmap",
     description:
-      "Solve coding problems, timed aptitude tests, company-tagged banks, and mock interviews.",
-    icon: Code2,
+      "Get a structured preparation plan connected to technical and aptitude modules.",
+    icon: GitBranch,
   },
   {
     step: "04",
-    title: "Measure Honest Readiness",
+    title: "Track Your Progress",
     description:
-      "Watch weak topics surface automatically and raise your readiness score before drive day.",
+      "Monitor completed topics, coding performance, and overall readiness.",
     icon: TrendingUp,
+  },
+];
+
+export const WHY_DIFFERENTIATORS = [
+  {
+    title: "Company-specific preparation",
+    description:
+      "Every target role translates into explicit skill requirements, round checklists, and a dedicated preparation sequence.",
+    icon: Building2,
+  },
+  {
+    title: "Centralized placement preparation",
+    description:
+      "Replace scattered spreadsheets, bookmarks, and topic lists with one cohesive workspace built for placement season.",
+    icon: Layers,
+  },
+  {
+    title: "Connected learning modules",
+    description:
+      "Topics inside your company roadmap link directly to the exact Technical Preparation and Aptitude Practice workspaces.",
+    icon: GitBranch,
+  },
+  {
+    title: "Dynamic progress synchronization",
+    description:
+      "Completing a topic or solving practice problems automatically syncs coverage across all matching company applications.",
+    icon: RefreshCw,
+  },
+  {
+    title: "Skill-gap identification",
+    description:
+      "Inspect covered, partially mastered, revision-needed, and new skills against your verified PlacementPilot practice history.",
+    icon: Target,
+  },
+  {
+    title: "One unified preparation dashboard",
+    description:
+      "See active applications, coding stats, aptitude accuracy, technical completion, and overall readiness in a single view.",
+    icon: LayoutDashboard,
+  },
+];
+
+export const SHOWCASE_MODULES = [
+  {
+    id: "dashboard",
+    label: "Student Dashboard",
+    routeLabel: "/app/dashboard",
+    icon: LayoutDashboard,
+    title: "Unified Student Readiness Dashboard",
+    description:
+      "Monitor overall placement readiness, active company applications, aptitude accuracy, technical topic mastery, and DSA coding volume in one live view.",
+  },
+  {
+    id: "companies",
+    label: "Company Applications",
+    routeLabel: "/app/companies",
+    icon: Building2,
+    title: "Company Applications & Skill Gap Matrix",
+    description:
+      "Track application status independently from preparation coverage, store job descriptions and selection rounds, and analyze required vs. covered skills.",
+  },
+  {
+    id: "roadmap",
+    label: "Personalized Roadmap",
+    routeLabel: "/app/companies/:id?tab=roadmap",
+    icon: Map,
+    title: "Company-Specific Preparation Roadmap",
+    description:
+      "Organize preparation by skill category or hiring phase, filter by priority or difficulty, and jump straight into linked learning modules.",
+  },
+  {
+    id: "aptitude",
+    label: "Aptitude Practice",
+    routeLabel: "/app/practice/aptitude",
+    icon: Brain,
+    title: "Structured Aptitude Preparation",
+    description:
+      "Follow a 22-topic curriculum across Quantitative Aptitude, Logical Reasoning, and Verbal Ability with curated resources and MCQ accuracy tracking.",
+  },
+  {
+    id: "technical",
+    label: "Technical Preparation",
+    routeLabel: "/app/interview/technical",
+    icon: Cpu,
+    title: "CS Core & Technical Preparation",
+    description:
+      "Master 35 structured topics across Programming Fundamentals, OOP, DSA, DBMS & SQL, OS, and Computer Networks with confidence tracking.",
+  },
+  {
+    id: "coding",
+    label: "Coding Practice",
+    routeLabel: "/app/practice/coding",
+    icon: Code2,
+    title: "100 DSA Problems & Coding Workspace",
+    description:
+      "Work through the curated 100 DSA Problems placement collection, track status across Easy/Medium/Hard tiers, and bookmark problems for revision.",
   },
 ];
 

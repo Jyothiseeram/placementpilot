@@ -300,9 +300,9 @@ function CodingProblemWorkspace() {
           <Card>
             <div className="pp-coding-pane">
               <div className="pp-coding-notice pp-coding-notice--info">
-                <strong>Phase 10A Mode:</strong> You can edit solutions and save
-                draft attempts to your practice log. Automated code execution
-                requires Phase 10B Judge0 integration.
+                <strong>Draft Mode:</strong> You can edit solutions and save
+                draft attempts to your practice log. Automated live code
+                execution is coming soon.
               </div>
 
               <CodeEditor
@@ -317,6 +317,7 @@ function CodingProblemWorkspace() {
                 onReset={handleResetCode}
                 onSaveDraft={handleSaveDraft}
                 onExecuteAttempt={handleExecuteAttempt}
+                executionEnabled={Boolean(workspace?.executionProvider?.isConfigured)}
                 isSavingDraft={isSavingDraft}
                 isExecuting={isExecuting}
               />

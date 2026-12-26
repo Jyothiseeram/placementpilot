@@ -9,7 +9,13 @@ import { ROUTES } from "../routes.js";
  */
 function ProtectedRoute({ children }) {
   const location = useLocation();
-  const { isAuthenticated, isLoading, profile, sessionExpired } = useAuth();
+  const {
+    isAuthenticated,
+    isLoading,
+    isRecoverySession,
+    profile,
+    sessionExpired,
+  } = useAuth();
 
   if (isLoading) {
     return <PageLoader label="Checking your session..." />;
@@ -22,6 +28,16 @@ function ProtectedRoute({ children }) {
         to={ROUTES.LOGIN}
         replace
         state={{ from, sessionExpired }}
+      />
+    );
+  }
+
+  if (isRecoverySession) {
+    return (
+      <Navigate
+        to={ROUTES.RESET_PASSWORD}
+        replace
+        state={{ from: `${location.pathname}${location.search}` }}
       />
     );
   }

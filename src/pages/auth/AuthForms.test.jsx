@@ -331,11 +331,12 @@ describe("Phase 4 Authentication Interfaces", () => {
     });
 
     it("validates new password, shows strength indicator, and updates password on active recovery session", async () => {
+      const signOut = vi.fn().mockResolvedValueOnce(undefined);
       authService.updatePassword.mockResolvedValueOnce({ user: { id: "u1" } });
 
       renderWithAuth(<ResetPassword />, {
         route: "/reset-password",
-        authValue: { isRecoverySession: true },
+        authValue: { isRecoverySession: true, signOut },
       });
 
       const newPass = screen.getByLabelText("New Password");
@@ -368,6 +369,23 @@ describe("Phase 4 Authentication Interfaces", () => {
       expect(authService.updatePassword).toHaveBeenCalledWith({
         password: "ResetPass#2026",
       });
+      expect(
+        screen.queryByRole("link", { name: /go to dashboard/i })
+      ).not.toBeInTheDocument();
+
+      const continueButton = screen.getByRole("button", {
+        name: "Continue to Login",
+      });
+      expect(continueButton).toBeInTheDocument();
+
+      fireEvent.click(continueButton);
+
+      await waitFor(() => {
+        expect(signOut).toHaveBeenCalledTimes(1);
+      });
+      expect(
+        await screen.findByRole("button", { name: "Login" })
+      ).toBeInTheDocument();
     });
 
     it("exchanges PKCE code when arriving on /reset-password?code=...", async () => {

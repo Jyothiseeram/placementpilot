@@ -16,6 +16,7 @@ function CodeEditor({
   onReset,
   onSaveDraft,
   onExecuteAttempt,
+  executionEnabled = false,
   isSavingDraft = false,
   isExecuting = false,
 }) {
@@ -117,8 +118,9 @@ function CodeEditor({
       </div>
 
       <span id="coding-editor-hint" className="pp-editor-hint">
-        Editor selection only (live execution requires Phase 10B). Press Tab to
-        indent by 2 spaces.
+        {executionEnabled
+          ? "Press Tab to indent by 2 spaces."
+          : "Draft editor mode (live code execution coming soon). Press Tab to indent by 2 spaces."}
       </span>
 
       <div className="pp-editor-footer">
@@ -139,20 +141,32 @@ function CodeEditor({
             size="sm"
             onClick={() => onExecuteAttempt("run")}
             loading={isExecuting}
-            disabled={isSavingDraft || isExecuting}
+            disabled={!executionEnabled || isSavingDraft || isExecuting}
+            title={
+              executionEnabled
+                ? "Run code against sample cases"
+                : "Live code execution is coming soon"
+            }
           >
             <Play size={14} aria-hidden="true" />
-            <span>Run Code</span>
+            <span>{executionEnabled ? "Run Code" : "Run Code (Coming Soon)"}</span>
           </Button>
           <Button
             variant="primary"
             size="sm"
             onClick={() => onExecuteAttempt("submit")}
             loading={isExecuting}
-            disabled={isSavingDraft || isExecuting}
+            disabled={!executionEnabled || isSavingDraft || isExecuting}
+            title={
+              executionEnabled
+                ? "Submit solution for grading"
+                : "Automated grading is coming soon"
+            }
           >
             <Send size={14} aria-hidden="true" />
-            <span>Submit Solution</span>
+            <span>
+              {executionEnabled ? "Submit Solution" : "Submit (Coming Soon)"}
+            </span>
           </Button>
         </div>
       </div>

@@ -35,7 +35,7 @@ export const VALID_LANGUAGE_IDS = new Set(CODING_LANGUAGES.map((l) => l.id));
 export const MAX_SOURCE_CODE_LENGTH = 64000;
 
 export const EXECUTION_UNAVAILABLE_MESSAGE =
-  "Execution provider not configured. Live code execution and automated verdict grading require Phase 10B backend integration.";
+  "Execution provider not configured. Live code execution and automated verdict grading are coming soon.";
 
 const QUESTION_COLUMNS =
   "id, slug, title, prompt, domain, difficulty, company_tag, collection_slug, serial_number, topic_pattern, external_url, options, is_published, created_at, updated_at";

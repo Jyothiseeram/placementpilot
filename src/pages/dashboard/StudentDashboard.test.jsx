@@ -593,4 +593,83 @@ describe("StudentDashboard & DashboardLayout", () => {
       screen.getByRole("link", { name: /continue preparation/i })
     ).toHaveAttribute("href", "/app/companies/app-1");
   });
+
+  it("validates avatar URLs and falls back to initials on image error in ProfileMenu and WelcomeSection", () => {
+    useDashboardHook.useDashboard.mockReturnValue({
+      data: {
+        student: {
+          id: "u-1",
+          fullName: "Aarav Verma",
+          email: "aarav@example.edu",
+          avatarUrl: "https://example.edu/welcome-broken.png",
+        },
+        learningProgress: { overallPercentage: 0, roadmaps: [] },
+        codingStats: {
+          availableQuestions: 0,
+          totalSolved: 0,
+          easySolved: 0,
+          mediumSolved: 0,
+          hardSolved: 0,
+          totalSubmissions: 0,
+          recentAttempt: null,
+        },
+        aptitudeStats: {
+          availableQuestions: 0,
+          attemptedQuestions: 0,
+          solvedQuestions: 0,
+          easySolved: 0,
+          mediumSolved: 0,
+          hardSolved: 0,
+          totalAttempts: 0,
+          correctAnswers: 0,
+          accuracyPercentage: 0,
+          recentAttempt: null,
+        },
+        interviewProgress: {
+          completedSessions: 0,
+          pendingActivities: 0,
+          totalActivities: 0,
+          completionPercentage: 0,
+          assessmentCount: 0,
+          averageAssessmentScore: null,
+          recentInterviewAttempt: null,
+        },
+        activities: {
+          completed: [],
+          inProgress: [],
+          pending: [],
+          counts: { completed: 0, inProgress: 0, pending: 0 },
+        },
+        recommendations: [],
+        recentActivity: [],
+        hasAnyLearningActivity: false,
+      },
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+
+    renderDashboard({
+      profile: {
+        id: "u-1",
+        full_name: "Aarav Verma",
+        avatar_url: "javascript:alert(1)",
+        role: "student",
+        is_active: true,
+      },
+    });
+
+    // ProfileMenu rejected unsafe javascript: URL (only WelcomeSection's valid https URL renders an <img>)
+    const images = screen.getAllByAltText("Aarav Verma");
+    expect(images).toHaveLength(1);
+    expect(images[0]).toHaveAttribute(
+      "src",
+      "https://example.edu/welcome-broken.png"
+    );
+
+    // Image error in WelcomeSection falls back to initials
+    fireEvent.error(images[0]);
+    expect(screen.queryByAltText("Aarav Verma")).not.toBeInTheDocument();
+    expect(screen.getAllByText("AV").length).toBeGreaterThanOrEqual(2);
+  });
 });

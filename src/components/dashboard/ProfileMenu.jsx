@@ -4,6 +4,7 @@ import { ChevronDown, LogOut, Settings, User } from "lucide-react";
 import { ROUTES } from "../../app/routes.js";
 import { useAuth } from "../../hooks/useAuth.js";
 import { toAppError } from "../../shared/errors.js";
+import { isValidHttpUrl } from "../../shared/utils/validators.js";
 import { toast } from "../ui/toast.js";
 import { getProfileInitials } from "./dashboardHelpers.js";
 
@@ -15,6 +16,7 @@ function ProfileMenu() {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState(null);
   const containerRef = useRef(null);
 
   const displayName =
@@ -23,7 +25,12 @@ function ProfileMenu() {
     user?.email ||
     "Student";
   const email = user?.email || "";
-  const avatarUrl = profile?.avatar_url || null;
+  const safeAvatarUrl = isValidHttpUrl(profile?.avatar_url)
+    ? profile.avatar_url.trim()
+    : null;
+  const showAvatarImage = Boolean(
+    safeAvatarUrl && failedAvatarUrl !== safeAvatarUrl
+  );
   const initials = getProfileInitials(displayName);
 
   useEffect(() => {
@@ -79,11 +86,12 @@ function ProfileMenu() {
         aria-label="Open profile menu"
         onClick={() => setOpen((prev) => !prev)}
       >
-        {avatarUrl ? (
+        {showAvatarImage ? (
           <img
-            src={avatarUrl}
+            src={safeAvatarUrl}
             alt={displayName}
             className="pp-profile-menu__avatar-img"
+            onError={() => setFailedAvatarUrl(safeAvatarUrl)}
           />
         ) : (
           <span className="pp-profile-menu__avatar" aria-hidden="true">

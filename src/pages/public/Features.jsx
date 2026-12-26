@@ -7,19 +7,19 @@ import "../../styles/publicPages.css";
 function Features() {
   usePageTitle(
     "Features",
-    "Explore all 14 PlacementPilot modules: roadmaps, coding, aptitude, technical & HR interviews, companies, resume builder, mock interviews, and analytics."
+    "Explore PlacementPilot's public beta modules: company applications, skill gap roadmaps, coding tracker, aptitude practice, and technical preparation."
   );
 
   return (
     <div>
       <section className="public-page-hero">
         <div className="public-page-hero-inner">
-          <span className="landing-eyebrow">14 Integrated Modules</span>
+          <span className="landing-eyebrow">Public Beta Workspace</span>
           <h1>Features</h1>
           <p className="public-page-lead">
-            Every stage of campus placement preparation organized into one
-            connected workspace—from your first study plan to mock interviews
-            and readiness scoring.
+            Every core stage of campus placement preparation organized into one
+            connected workspace—from company applications and skill-gap roadmaps
+            to daily aptitude, technical, and DSA practice.
           </p>
         </div>
       </section>

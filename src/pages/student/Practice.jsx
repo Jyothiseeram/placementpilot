@@ -8,7 +8,7 @@ import "../../styles/publicPages.css";
 function Practice() {
   usePageTitle(
     "Practice",
-    "Practise DSA coding problems, aptitude MCQs, timed mock tests, technical interviews, HR questions, and company-tagged rounds."
+    "Practise 100 DSA coding problems, aptitude MCQs, technical CS topics, and company-specific preparation tracks."
   );
 
   return (
@@ -16,16 +16,16 @@ function Practice() {
       <section className="public-page-hero">
         <div className="public-page-hero-inner">
           <span className="landing-eyebrow">Focused Practice Banks</span>
-          <h1>Practice Every Hiring Round in One Place</h1>
+          <h1>Build Your Placement Skills in One Place</h1>
           <p className="public-page-lead">
             Build speed, accuracy, and interview confidence across coding,
-            aptitude, CS core subjects, HR frameworks, and company-specific tracks.
+            aptitude, CS core subjects, and company-specific preparation tracks.
           </p>
         </div>
       </section>
 
       <div className="public-page-body">
-        <div className="landing-grid-3">
+        <div className="landing-grid-2">
           {PRACTICE_CATEGORIES.map((category) => {
             const Icon = category.icon;
             return (

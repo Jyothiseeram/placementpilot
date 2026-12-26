@@ -65,8 +65,8 @@ function RoadmapPreview() {
               Syllabus Outline ({roadmap.sections.length} Sections)
             </h2>
             <p>
-              Sign up to enrol in this roadmap, open individual topic items,
-              and track completion percentage.
+              Sign up to track your preparation across company applications,
+              personalized roadmaps, and practice modules.
             </p>
           </div>
 
@@ -87,10 +87,10 @@ function RoadmapPreview() {
 
         <div className="cta-banner">
           <div>
-            <h2>Enrol and Track Every Milestone</h2>
+            <h2>Start Your Personalized Prep Plan</h2>
             <p>
-              Create your PlacementPilot account to start this roadmap and
-              unlock interactive lessons and practice questions.
+              Create your PlacementPilot account to generate company roadmaps
+              and track aptitude, technical, and DSA progress.
             </p>
           </div>
           <div className="cta-banner-actions">

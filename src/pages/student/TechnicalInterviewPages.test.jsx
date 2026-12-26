@@ -722,4 +722,112 @@ describe("Phase 12 Stage 3 Technical Interview Pages", () => {
       "/app/interview/technical/topics/strings?fromCompany=app-42"
     );
   });
+
+  it("supports inline answer drafting, saving, and revealing model answer inside TechnicalTopicWorkspace", async () => {
+    const saveSpy = vi
+      .spyOn(interviewService, "saveInterviewResponse")
+      .mockResolvedValue({
+        id: "att-1",
+        status: "attempted",
+        answer: "Arrays store elements in contiguous memory.",
+      });
+    const refSpy = vi
+      .spyOn(interviewService, "fetchInterviewQuestionReference")
+      .mockResolvedValue({
+        referenceAnswer: "Contiguous memory allows O(1) index access.",
+        keyPoints: ["Contiguous storage", "O(1) indexing"],
+        evaluationRubric: "Mention memory layout and complexity.",
+      });
+
+    vi.spyOn(interviewService, "fetchTechnicalTopicWorkspace").mockResolvedValue({
+      topic: {
+        id: "t-11",
+        roadmapId: "rm-tech",
+        slug: "arrays",
+        topicCode: "2.1",
+        moduleNumber: 2,
+        categoryNumber: 1,
+        title: "Arrays",
+        description: "Contiguous arrays and algorithms.",
+        category: "Data Structures & Algorithms",
+        difficulty: "easy",
+        estimatedMinutes: 35,
+        stepNumber: 1,
+        totalSteps: 1,
+        learningObjectives: [],
+        learningContent: "",
+        resources: [],
+        status: "in_progress",
+        completedAt: null,
+        notes: "",
+        isBookmarked: false,
+      },
+      previousTopic: null,
+      nextTopic: null,
+      questions: [
+        {
+          id: "q-arr-1",
+          slug: "array-memory-layout",
+          title: "Array Memory Layout",
+          prompt: "How do arrays achieve O(1) random access?",
+          difficulty: "easy",
+          difficultyLabel: "Easy",
+          estimatedMinutes: 5,
+          practiceStatus: "not_started",
+          isBookmarked: false,
+          latestAttempt: null,
+        },
+      ],
+      relatedCodingProblems: [],
+      progressStats: {
+        totalQuestions: 1,
+        reviewedQuestions: 0,
+        bookmarkedQuestions: 0,
+        completionPercentage: 0,
+      },
+    });
+
+    renderWithQuery(
+      <Routes>
+        <Route
+          path="/app/interview/technical/topics/:topicSlug"
+          element={<TechnicalTopicWorkspace />}
+        />
+      </Routes>,
+      ["/app/interview/technical/topics/arrays"]
+    );
+
+    expect(await screen.findByText("Array Memory Layout")).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /practice & compare answer/i })
+    );
+
+    const editor = await screen.findByLabelText(/personal answer & talking points/i);
+    fireEvent.change(editor, {
+      target: { value: "Arrays store elements in contiguous memory." },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /save draft/i }));
+    await waitFor(() => {
+      expect(saveSpy).toHaveBeenCalledWith("u-1", {
+        attemptId: null,
+        questionId: "q-arr-1",
+        mode: "text",
+        answer: "Arrays store elements in contiguous memory.",
+        status: "attempted",
+        saveAsNewRevision: false,
+      });
+    });
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /compare with reference answer/i })
+    );
+    await waitFor(() => {
+      expect(refSpy).toHaveBeenCalledWith("u-1", "q-arr-1");
+    });
+    expect(
+      await screen.findByText(/contiguous memory allows o\(1\) index access\./i)
+    ).toBeInTheDocument();
+  });
 });

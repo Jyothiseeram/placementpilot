@@ -5,13 +5,12 @@
 // defends against prompt injection in untrusted JD text, and returns schema-validated JSON.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
-
-const CORS_HEADERS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
+import {
+  buildOpenAiMessages,
+  parseAllowedOrigins,
+  resolveCorsPolicy,
+  verifyActiveCallerProfile,
+} from "./securityHelpers.js";
 
 const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
 const GEMINI_FALLBACK_MODELS = ["gemini-3.1-flash-lite", "gemini-flash-latest"];
@@ -48,11 +47,11 @@ const VALID_CATEGORIES = new Set([
 
 const VALID_PRIORITIES = new Set(["critical", "high", "medium", "low"]);
 
-function jsonResponse(body, status = 200, extraHeaders = {}) {
+function jsonResponse(body, status = 200, extraHeaders = {}, corsHeaders = {}) {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
-      ...CORS_HEADERS,
+      ...corsHeaders,
       "Content-Type": "application/json",
       ...extraHeaders,
     },
@@ -760,7 +759,7 @@ async function callGeminiProvider({
   );
 }
 
-async function callOpenAiProvider(prompt, apiKey) {
+async function callOpenAiProvider({ systemInstruction, prompt, apiKey }) {
   const model = Deno.env.get("OPENAI_MODEL") || "gpt-4o-mini";
   const response = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
@@ -773,23 +772,26 @@ async function callOpenAiProvider(prompt, apiKey) {
       model,
       temperature: 0.1,
       response_format: { type: "json_object" },
-      messages: [
-        {
-          role: "system",
-          content: "Return strictly valid JSON matching the requested schema.",
-        },
-        { role: "user", content: prompt },
-      ],
+      messages: buildOpenAiMessages({ systemInstruction, prompt }),
     }),
   });
 
   if (response.status === 429) {
+    await response.text().catch(() => "");
     throw new ProviderHttpError("AI provider rate limit reached.", {
       status: 429,
       code: "AI_RATE_LIMITED",
     });
   }
+  if (response.status === 401 || response.status === 403) {
+    await response.text().catch(() => "");
+    throw new ProviderHttpError(
+      "OpenAI API authentication failed on server configuration.",
+      { status: 502, code: "AI_PROVIDER_AUTH_ERROR" }
+    );
+  }
   if (!response.ok) {
+    await response.text().catch(() => "");
     throw new ProviderHttpError(`OpenAI API returned HTTP ${response.status}`, {
       status: 502,
       code: "AI_UPSTREAM_ERROR",
@@ -808,18 +810,33 @@ async function callOpenAiProvider(prompt, apiKey) {
 }
 
 Deno.serve(async (req) => {
+  const allowedOrigins = parseAllowedOrigins(Deno.env.get("ALLOWED_ORIGINS"));
+  const cors = resolveCorsPolicy(req.headers.get("Origin"), allowedOrigins);
+  const respond = (body, status = 200, extraHeaders = {}) =>
+    jsonResponse(body, status, extraHeaders, cors.headers);
+
+  if (!cors.allowed) {
+    return respond(
+      { error: "Origin not allowed", code: "CORS_ORIGIN_FORBIDDEN" },
+      403
+    );
+  }
+
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: CORS_HEADERS });
+    return new Response("ok", { headers: cors.headers });
   }
 
   if (req.method !== "POST") {
-    return jsonResponse({ error: "Method not allowed", code: "METHOD_NOT_ALLOWED" }, 405);
+    return respond(
+      { error: "Method not allowed", code: "METHOD_NOT_ALLOWED" },
+      405
+    );
   }
 
   try {
     const authHeader = req.headers.get("Authorization");
     if (!authHeader) {
-      return jsonResponse(
+      return respond(
         { error: "Missing authorization header", code: "UNAUTHENTICATED" },
         401
       );
@@ -828,7 +845,7 @@ Deno.serve(async (req) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
     if (!supabaseUrl || !supabaseAnonKey) {
-      return jsonResponse(
+      return respond(
         { error: "Supabase environment not configured", code: "SERVER_MISCONFIGURED" },
         500
       );
@@ -844,12 +861,20 @@ Deno.serve(async (req) => {
     } = await supabase.auth.getUser();
 
     if (authError || !user) {
-      return jsonResponse({ error: "Unauthorized caller", code: "UNAUTHENTICATED" }, 401);
+      return respond({ error: "Unauthorized caller", code: "UNAUTHENTICATED" }, 401);
+    }
+
+    const activeCheck = await verifyActiveCallerProfile(supabase, user.id);
+    if (!activeCheck.allowed) {
+      return respond(
+        { error: activeCheck.error, code: activeCheck.code },
+        activeCheck.status || 403
+      );
     }
 
     const rateCheck = checkRateLimit(user.id);
     if (!rateCheck.allowed) {
-      return jsonResponse(
+      return respond(
         {
           error: "Too many AI analysis requests. Please wait a moment and try again.",
           code: "AI_RATE_LIMITED",
@@ -867,7 +892,7 @@ Deno.serve(async (req) => {
     const openaiKey = Deno.env.get("OPENAI_API_KEY");
 
     if (!geminiKey && !openaiKey) {
-      return jsonResponse(
+      return respond(
         {
           code: "AI_PROVIDER_NOT_CONFIGURED",
           error:
@@ -881,7 +906,7 @@ Deno.serve(async (req) => {
       const { value: validatedInput, error: inputErr, code: inputCode } =
         validateEnrichRoadmapPayload(rawBody);
       if (inputErr || !validatedInput) {
-        return jsonResponse(
+        return respond(
           { error: inputErr || "Invalid roadmap enrichment payload", code: inputCode || "VALIDATION_ERROR" },
           400
         );
@@ -901,7 +926,11 @@ Deno.serve(async (req) => {
         rawAiJson = result.json;
         usedModel = result.usedModel;
       } else {
-        rawAiJson = await callOpenAiProvider(prompt, openaiKey);
+        rawAiJson = await callOpenAiProvider({
+          systemInstruction: ROADMAP_SYSTEM_INSTRUCTION,
+          prompt,
+          apiKey: openaiKey,
+        });
         usedModel = Deno.env.get("OPENAI_MODEL") || "gpt-4o-mini";
       }
 
@@ -911,7 +940,7 @@ Deno.serve(async (req) => {
         validatedInput.topics
       );
 
-      return jsonResponse({
+      return respond({
         analysisSource: "ai_provider",
         provider: geminiKey ? "gemini" : "openai",
         model: usedModel,
@@ -923,7 +952,7 @@ Deno.serve(async (req) => {
     const { value: validatedInput, error: inputErr, code: inputCode } =
       validateAnalyzePayload(rawBody);
     if (inputErr || !validatedInput) {
-      return jsonResponse(
+      return respond(
         { error: inputErr || "Invalid job analysis payload", code: inputCode || "VALIDATION_ERROR" },
         400
       );
@@ -943,13 +972,17 @@ Deno.serve(async (req) => {
       rawAiJson = result.json;
       usedModel = result.usedModel;
     } else {
-      rawAiJson = await callOpenAiProvider(prompt, openaiKey);
+      rawAiJson = await callOpenAiProvider({
+        systemInstruction: JD_SYSTEM_INSTRUCTION,
+        prompt,
+        apiKey: openaiKey,
+      });
       usedModel = Deno.env.get("OPENAI_MODEL") || "gpt-4o-mini";
     }
 
     const validated = validateStructuredAiOutput(rawAiJson, validatedInput.rounds);
 
-    return jsonResponse({
+    return respond({
       analysisSource: "ai_provider",
       provider: geminiKey ? "gemini" : "openai",
       model: usedModel,
@@ -958,13 +991,13 @@ Deno.serve(async (req) => {
     });
   } catch (err) {
     if (err instanceof ProviderHttpError) {
-      return jsonResponse(
+      return respond(
         { error: err.message, code: err.code },
         err.status
       );
     }
     const message =
       err instanceof Error ? err.message : "Failed to analyze job description";
-    return jsonResponse({ error: message, code: "AI_ANALYSIS_ERROR" }, 502);
+    return respond({ error: message, code: "AI_ANALYSIS_ERROR" }, 502);
   }
 });

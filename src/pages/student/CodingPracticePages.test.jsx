@@ -282,19 +282,15 @@ describe("Phase 10A Coding Practice Pages", () => {
     fireEvent.click(screen.getByRole("button", { name: /reset/i }));
     expect(editor.value).toBe("function twoSum(nums, target) {\n  return [];\n}\n");
 
-    // Run Code & Submit Solution honestly report unconfigured execution provider
-    fireEvent.click(screen.getByRole("button", { name: /run code/i }));
-    await waitFor(() => {
-      expect(screen.getByRole("alert")).toHaveTextContent(
-        /execution provider not configured/i
-      );
-    });
-    expect(execSpy).toHaveBeenCalledTimes(1);
-
-    fireEvent.click(screen.getByRole("button", { name: /submit solution/i }));
-    await waitFor(() => {
-      expect(execSpy).toHaveBeenCalledTimes(2);
-    });
+    // Run Code & Submit Solution are clearly disabled with Coming Soon state when execution is unconfigured
+    const runBtn = screen.getByRole("button", { name: /run code/i });
+    const submitBtn = screen.getByRole("button", { name: /submit/i });
+    expect(runBtn).toBeDisabled();
+    expect(submitBtn).toBeDisabled();
+    expect(
+      screen.getByText(/automated live code execution is coming soon/i)
+    ).toBeInTheDocument();
+    expect(execSpy).not.toHaveBeenCalled();
   });
 
   it("renders 100 DSA collection dashboard with filters, view switcher, status update, and bookmark toggle", async () => {
@@ -544,5 +540,179 @@ describe("Phase 10A Coding Practice Pages", () => {
         })
       );
     });
+  });
+
+  it("blocks unsafe externalUrl values in DsaProblemTrackerWorkspace", async () => {
+    vi.spyOn(codingService, "fetchCodingProblemBySlug").mockResolvedValue({
+      problem: {
+        id: "dsa-unsafe",
+        slug: "dsa-unsafe-url",
+        serialNumber: 99,
+        title: "Unsafe Link Problem",
+        topicPattern: "Arrays",
+        difficulty: "easy",
+        difficultyLabel: "Easy",
+        externalPlatform: "LeetCode",
+        externalUrl: "javascript:alert(1)",
+        isExternalTracker: true,
+        topicTags: ["Arrays"],
+      },
+      isSolved: false,
+      isBookmarked: false,
+      trackerProgress: {
+        trackerStatus: "not_started",
+        trackerStatusLabel: "Not Started",
+        attemptDate: null,
+        personalNotes: "",
+        openedAt: null,
+        solvedAt: null,
+      },
+      previousProblem: null,
+      nextProblem: null,
+      submissionHistory: [],
+      latestDraft: null,
+      executionProvider: { isConfigured: false, message: "" },
+    });
+
+    renderWithQuery(
+      <Routes>
+        <Route
+          path="/app/practice/coding/:slug"
+          element={<CodingProblemWorkspace />}
+        />
+      </Routes>,
+      ["/app/practice/coding/dsa-unsafe-url"]
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: "Unsafe Link Problem" })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /solve on leetcode/i })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/external problem url is unavailable or invalid/i)
+    ).toBeInTheDocument();
+  });
+
+  it("blocks unsafe externalUrl values and keeps valid HTTPS links in Dsa100CollectionView", async () => {
+    vi.spyOn(codingService, "fetchCodingDashboardData").mockResolvedValue({
+      stats: {
+        publishedCount: 2,
+        solvedCount: 0,
+        attemptedCount: 0,
+        easySolved: 0,
+        mediumSolved: 0,
+        hardSolved: 0,
+        totalSubmissions: 0,
+      },
+      availableTopics: ["Arrays / Hashing"],
+      problems: [],
+      workspaceProblems: [],
+      dsaCollection: {
+        meta: {
+          slug: "100-dsa-placement-prep",
+          title: "100 DSA Problems – Placement Preparation",
+          description: "Curated 100 DSA placement sheet.",
+          totalProblems: 100,
+        },
+        stats: {
+          total: 2,
+          solved: 0,
+          inProgress: 0,
+          review: 0,
+          notStarted: 2,
+          attempted: 0,
+          bookmarked: 0,
+          completionPercentage: 0,
+        },
+        difficultyAnalytics: {
+          easy: {
+            key: "easy",
+            label: "Easy",
+            total: 2,
+            solved: 0,
+            completionPercentage: 0,
+          },
+        },
+        topicAnalytics: [
+          {
+            topicPattern: "Arrays / Hashing",
+            total: 2,
+            solved: 0,
+            completionPercentage: 0,
+          },
+        ],
+        availableTopics: ["Arrays / Hashing"],
+        problems: [
+          {
+            id: "dsa-unsafe-list",
+            slug: "dsa-unsafe-list-problem",
+            serialNumber: 1,
+            title: "Unsafe External Problem",
+            topicPattern: "Arrays / Hashing",
+            difficulty: "easy",
+            difficultyLabel: "Easy",
+            externalPlatform: "LeetCode",
+            externalUrl: "javascript:alert(1)",
+            trackerStatus: "not_started",
+            trackerStatusLabel: "Not Started",
+            attemptDate: null,
+            personalNotes: "",
+            isBookmarked: false,
+            isExternalTracker: true,
+          },
+          {
+            id: "dsa-safe-list",
+            slug: "dsa-safe-list-problem",
+            serialNumber: 2,
+            title: "Valid External Problem",
+            topicPattern: "Arrays / Hashing",
+            difficulty: "easy",
+            difficultyLabel: "Easy",
+            externalPlatform: "LeetCode",
+            externalUrl: "https://leetcode.com/problems/two-sum/",
+            trackerStatus: "not_started",
+            trackerStatusLabel: "Not Started",
+            attemptDate: null,
+            personalNotes: "",
+            isBookmarked: false,
+            isExternalTracker: true,
+          },
+        ],
+      },
+    });
+
+    const { container } = renderWithQuery(<CodingPractice />);
+
+    expect(
+      await screen.findByRole("link", { name: "Unsafe External Problem" })
+    ).toBeInTheDocument();
+
+    expect(
+      screen.queryByRole("link", {
+        name: /open unsafe external problem on leetcode/i,
+      })
+    ).not.toBeInTheDocument();
+    expect(container.querySelector('a[href*="javascript:"]')).toBeNull();
+
+    const validListLink = screen.getByRole("link", {
+      name: "Open Valid External Problem on LeetCode",
+    });
+    expect(validListLink).toHaveAttribute(
+      "href",
+      "https://leetcode.com/problems/two-sum/"
+    );
+    expect(validListLink).toHaveAttribute("target", "_blank");
+    expect(validListLink).toHaveAttribute("rel", "noopener noreferrer");
+
+    fireEvent.click(screen.getByRole("button", { name: "Cards" }));
+    const cardExternalLinks = screen.getAllByRole("link", { name: "LeetCode" });
+    expect(cardExternalLinks).toHaveLength(1);
+    expect(cardExternalLinks[0]).toHaveAttribute(
+      "href",
+      "https://leetcode.com/problems/two-sum/"
+    );
+    expect(container.querySelector('a[href*="javascript:"]')).toBeNull();
   });
 });

@@ -8,5 +8,6 @@ export default defineConfig({
     setupFiles: "./tests/setup.js",
     globals: true,
     css: true,
+    maxWorkers: 2,
   },
 });

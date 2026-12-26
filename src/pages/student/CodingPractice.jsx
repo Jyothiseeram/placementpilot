@@ -273,7 +273,7 @@ function CodingPractice() {
               <ArrowRight size={15} aria-hidden="true" />
             </Link>
           ) : (
-            <Badge variant="neutral">Live Execution: Not Configured</Badge>
+            <Badge variant="neutral">Live Execution: Coming Soon</Badge>
           )}
         </div>
 

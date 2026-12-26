@@ -13,6 +13,7 @@ import { Link } from "react-router-dom";
 import { DSA_TRACKER_STATUSES } from "../../data/dsa100Problems.js";
 import { useDebounce } from "../../hooks/useDebounce.js";
 import { formatDate } from "../../shared/utils/format.js";
+import { isValidHttpUrl } from "../../shared/utils/validators.js";
 import Badge from "../ui/Badge.jsx";
 import Button from "../ui/Button.jsx";
 import Card from "../ui/Card.jsx";
@@ -517,9 +518,9 @@ function Dsa100CollectionView({
                           />
                         </button>
 
-                        {item.externalUrl ? (
+                        {isValidHttpUrl(item.externalUrl) ? (
                           <a
-                            href={item.externalUrl}
+                            href={item.externalUrl.trim()}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="pp-dsa-icon-btn"
@@ -614,9 +615,9 @@ function Dsa100CollectionView({
               </div>
 
               <div className="pp-dsa-card__footer">
-                {item.externalUrl ? (
+                {isValidHttpUrl(item.externalUrl) ? (
                   <a
-                    href={item.externalUrl}
+                    href={item.externalUrl.trim()}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="pp-dsa-ext-link"

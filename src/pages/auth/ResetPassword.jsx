@@ -219,9 +219,6 @@ function ResetPassword() {
           >
             {isLeavingToLogin ? "Returning to Login..." : "Continue to Login"}
           </button>
-          <Link to={ROUTES.DASHBOARD} className="auth-secondary-button">
-            Go to Dashboard
-          </Link>
         </div>
       </div>
     );

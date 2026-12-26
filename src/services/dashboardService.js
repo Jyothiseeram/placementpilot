@@ -464,7 +464,9 @@ export function buildDashboardSummary({
           ? `/app/practice/coding/${q.slug}`
           : q.domain === APTITUDE_DOMAIN && q.slug
             ? `/app/practice/aptitude/${q.slug}`
-            : DOMAIN_ROUTES[q.domain] || ROUTES.PRACTICE_HUB,
+            : q.domain === "technical" && q.slug
+              ? `/app/interview/technical/${q.slug}`
+              : DOMAIN_ROUTES[q.domain] || ROUTES.DASHBOARD,
     };
 
     if (entry.status === "completed") {
@@ -625,7 +627,9 @@ export function buildDashboardSummary({
           ? `/app/practice/coding/${q.slug}`
           : q?.domain === APTITUDE_DOMAIN && q?.slug
             ? `/app/practice/aptitude/${q.slug}`
-            : DOMAIN_ROUTES[q?.domain] || ROUTES.PRACTICE_HUB,
+            : q?.domain === "technical" && q?.slug
+              ? `/app/interview/technical/${q.slug}`
+              : DOMAIN_ROUTES[q?.domain] || ROUTES.DASHBOARD,
     });
   }
 
@@ -675,7 +679,10 @@ export function buildDashboardSummary({
             : bookmarkedQuestion?.domain === CODING_DOMAIN &&
                 bookmarkedQuestion?.slug
               ? `/app/practice/coding/${bookmarkedQuestion.slug}`
-              : ROUTES.PRACTICE_HUB
+              : bookmarkedQuestion?.domain === "technical" &&
+                  bookmarkedQuestion?.slug
+                ? `/app/interview/technical/${bookmarkedQuestion.slug}`
+                : DOMAIN_ROUTES[bookmarkedQuestion?.domain] || ROUTES.DASHBOARD
           : getRoadmapItemRoute(bookmarkedItem, parentRoadmap),
     });
   }

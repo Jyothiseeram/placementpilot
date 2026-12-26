@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Brain,
@@ -9,6 +10,7 @@ import {
   User,
 } from "lucide-react";
 import { ROUTES } from "../../app/routes.js";
+import { isValidHttpUrl } from "../../shared/utils/validators.js";
 import Badge from "../ui/Badge.jsx";
 import Card from "../ui/Card.jsx";
 import { getProfileInitials } from "./dashboardHelpers.js";
@@ -22,7 +24,14 @@ function WelcomeSection({
   companyOverview,
   hasAnyLearningActivity,
 }) {
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState(null);
   const fullName = student?.fullName || "Student";
+  const safeAvatarUrl = isValidHttpUrl(student?.avatarUrl)
+    ? student.avatarUrl.trim()
+    : null;
+  const showAvatarImage = Boolean(
+    safeAvatarUrl && failedAvatarUrl !== safeAvatarUrl
+  );
   const initials = getProfileInitials(fullName);
   const academicParts = [
     student?.collegeName,
@@ -49,11 +58,12 @@ function WelcomeSection({
     <Card className="pp-dash-welcome" elevated>
       <div className="pp-dash-welcome__main">
         <div className="pp-dash-welcome__identity">
-          {student?.avatarUrl ? (
+          {showAvatarImage ? (
             <img
-              src={student.avatarUrl}
+              src={safeAvatarUrl}
               alt={fullName}
               className="pp-dash-welcome__avatar-img"
+              onError={() => setFailedAvatarUrl(safeAvatarUrl)}
             />
           ) : (
             <div className="pp-dash-welcome__avatar" aria-hidden="true">

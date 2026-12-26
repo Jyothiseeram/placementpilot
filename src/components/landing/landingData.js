@@ -3,7 +3,6 @@ import {
   BarChart3,
   BookOpen,
   Brain,
-  Briefcase,
   Building2,
   Calculator,
   CheckCircle2,
@@ -11,21 +10,17 @@ import {
   Code2,
   Compass,
   Cpu,
-  FileText,
   FolderKanban,
   GitBranch,
   Layers,
   LayoutDashboard,
   Map,
-  MessageSquare,
   RefreshCw,
   ShieldCheck,
   Sparkles,
   Target,
-  Timer,
   TrendingUp,
   UserCheck,
-  Users,
 } from "lucide-react";
 
 export const HERO_TRUST_ITEMS = [
@@ -256,110 +251,74 @@ export const READINESS_BREAKDOWN_PREVIEW = [
 
 export const FEATURE_MODULES_GROUPED = [
   {
-    group: "Foundation & Guidance",
-    subtitle: "Start with structure, clarity, and a personalised workspace.",
+    group: "Foundation & Security",
+    subtitle: "Start with structure, clarity, and isolated student workspaces.",
     modules: [
       {
         title: "1. Student Dashboard",
         description:
-          "Daily overview with roadmap progress, next recommended task, streak summary, and readiness status.",
+          "Unified readiness overview with active applications, aptitude accuracy, technical mastery, and coding volume.",
         icon: Sparkles,
       },
       {
         title: "2. Onboarding & Student Profile",
         description:
-          "Capture college, branch, CGPA, target role, coding links, and profile completeness tracking.",
+          "Capture college, branch, graduation year, target role, skills inventory, and daily study goal.",
         icon: UserCheck,
       },
       {
-        title: "3. Learning Roadmaps",
+        title: "3. Authentication & Row-Level Security",
         description:
-          "Browse, enrol, and track section-by-section completion across role-focused study plans.",
-        icon: Map,
-      },
-      {
-        title: "4. Authentication & Role Security",
-        description:
-          "Verified email signup, password reset, session protection, and row-level data isolation.",
+          "Verified email signup, password reset, protected routes, and Supabase row-level data isolation.",
         icon: ShieldCheck,
       },
     ],
   },
   {
-    group: "Core Practice Banks",
-    subtitle: "Every round of campus hiring covered in one unified bank.",
+    group: "Company Applications & Personalized Roadmaps",
+    subtitle: "Turn real job descriptions into structured preparation sequences.",
     modules: [
       {
-        title: "5. DSA & Coding Practice",
+        title: "4. Company Application Tracker",
         description:
-          "Topic and difficulty filters, starter templates, bookmarks, private notes, and problem workspace.",
-        icon: Code2,
-      },
-      {
-        title: "6. Aptitude Topic Practice",
-        description:
-          "Quantitative, logical, verbal, and DI multiple-choice drills with instant step-by-step explanations.",
-        icon: Calculator,
-      },
-      {
-        title: "7. Timed Aptitude Mock Tests",
-        description:
-          "Server-timed assessments with question palettes, autosaved responses, and topic breakdowns.",
-        icon: Timer,
-      },
-      {
-        title: "8. Technical Interview Bank",
-        description:
-          "Curated OOP, DBMS, OS, CN, and SQL questions with hidden model answers and confidence tracking.",
-        icon: BookOpen,
-      },
-      {
-        title: "9. HR & Behavioural Prep",
-        description:
-          "Common HR questions paired with STAR frameworks so your stories stay crisp and authentic.",
-        icon: MessageSquare,
-      },
-    ],
-  },
-  {
-    group: "Companies, Resumes & Mocks",
-    subtitle: "Translate preparation into placement-ready deliverables.",
-    modules: [
-      {
-        title: "10. Company-Specific Prep",
-        description:
-          "Hiring process timelines, eligibility criteria, round tips, target lists, and tagged questions.",
+          "Manage target roles, hiring rounds, application statuses, and job descriptions in one place.",
         icon: Building2,
       },
       {
-        title: "11. Resume Builder & Private Storage",
+        title: "5. Skill Gap & Job Description Analysis",
         description:
-          "Build ATS-friendly resumes with live preview and PDF export, or securely store uploaded PDFs.",
-        icon: FileText,
+          "Extract required skills from job descriptions and compare them against your verified practice evidence.",
+        icon: Target,
       },
       {
-        title: "12. Self-Assessed Mock Interviews",
+        title: "6. Personalized Company Roadmaps",
         description:
-          "Run timed technical or HR mock templates, take answer notes, and review weakest questions.",
-        icon: Briefcase,
+          "Generate role-specific study roadmaps organized by hiring phase or category with live topic synchronization.",
+        icon: Map,
       },
     ],
   },
   {
-    group: "Analytics & Administration",
-    subtitle: "Honest feedback loops for students and placement teams.",
+    group: "Core Practice Workspaces",
+    subtitle: "Focused daily preparation synced with your student dashboard.",
     modules: [
       {
-        title: "13. Progress Analytics & Readiness Score",
+        title: "7. Aptitude Preparation (22 Topics)",
         description:
-          "Daily activity charts, first-attempt topic mastery, streaks, and a transparent readiness score.",
-        icon: BarChart3,
+          "Study Quantitative Aptitude, Logical Reasoning, and Verbal Ability with curated resources and verified MCQ grading.",
+        icon: Calculator,
       },
       {
-        title: "14. Admin Content & User Console",
+        title: "8. Technical Preparation (35 Topics)",
         description:
-          "Manage topics, roadmaps, questions, companies, mock tests, bulk imports, and user roles.",
-        icon: Users,
+          "Master CS core subjects across OOP, DSA, DBMS & SQL, OS, and Computer Networks with draft responses and model answers.",
+        icon: BookOpen,
+      },
+      {
+        title: "9. Coding Practice & 100 DSA Tracker",
+        description:
+          "Work through the curated 100 DSA Problems placement tracker and save coding drafts in the built-in editor (live execution coming soon).",
+        icon: Code2,
       },
     ],
   },
@@ -367,51 +326,35 @@ export const FEATURE_MODULES_GROUPED = [
 
 export const PRACTICE_CATEGORIES = [
   {
-    title: "DSA & Coding Problems",
-    badge: "Problem Workspace",
+    title: "100 DSA & Coding Practice",
+    badge: "Problem Tracker & Drafts",
     description:
-      "Practise data structures and algorithms sorted by topic, difficulty, and company with starter templates and private notes.",
-    bullets: ["Topic & difficulty filters", "Starter templates", "Bookmarks & notes"],
+      "Work through the curated 100 DSA Problems placement list, track status by difficulty and pattern, and save coding drafts.",
+    bullets: ["Difficulty & pattern filters", "External solve links & notes", "Saved code drafts (live execution coming soon)"],
     icon: Code2,
   },
   {
     title: "Aptitude & Reasoning",
-    badge: "Instant Explanations",
+    badge: "22 Structured Topics",
     description:
-      "Build speed and accuracy across Quantitative Aptitude, Logical Reasoning, Verbal Ability, and Data Interpretation.",
-    bullets: ["Step-by-step solutions", "Topic accuracy tracking", "Bookmark tricky sets"],
+      "Build speed and accuracy across Quantitative Aptitude, Logical Reasoning, and Verbal Ability with instant answer feedback.",
+    bullets: ["22 curated topics", "Concept checklists & resources", "Verified MCQ grading"],
     icon: Calculator,
   },
   {
-    title: "Timed Mock Tests",
-    badge: "Exam Simulation",
+    title: "Technical Preparation",
+    badge: "35 CS Core Topics",
     description:
-      "Take full-length timed assessments with question review palettes, negative marking support, and per-topic scorecards.",
-    bullets: ["Autosaved progress", "Per-topic breakdown", "Review with explanations"],
-    icon: Timer,
-  },
-  {
-    title: "Technical Interviews",
-    badge: "CS Core Subjects",
-    description:
-      "Revise OOP, DBMS, Operating Systems, Computer Networks, and SQL with model answers and confidence self-ratings.",
-    bullets: ["Think-first reveal flow", "Key points checklist", "1–5 confidence rating"],
+      "Revise Programming, OOP, DSA, DBMS & SQL, OS, and Computer Networks with curated links, response drafts, and model answers.",
+    bullets: ["35 structured topics", "Practice response revisions", "Revealable reference answers"],
     icon: BookOpen,
   },
   {
-    title: "HR & Behavioural",
-    badge: "STAR Framework",
+    title: "Company-Specific Roadmaps",
+    badge: "Role Focused",
     description:
-      "Prepare clear, memorable answers for strengths, leadership, conflict resolution, and career goals.",
-    bullets: ["STAR structure hints", "Private answer notes", "Next unpractised queue"],
-    icon: MessageSquare,
-  },
-  {
-    title: "Company-Tagged Sets",
-    badge: "Drive Focused",
-    description:
-      "Focus on questions linked to your target companies alongside hiring round timelines and preparation tips.",
-    bullets: ["Round-by-round guides", "Target company list", "Progress per company"],
+      "Connect your target company job descriptions to personalized skill-gap matrices, hiring rounds, and topic roadmaps.",
+    bullets: ["JD skill extraction", "Round checklists", "Synced progress across modules"],
     icon: Building2,
   },
 ];
@@ -420,19 +363,19 @@ export const ABOUT_PILLARS = [
   {
     title: "Built for Real Campus Drives",
     description:
-      "Designed around the actual stages engineering students face: online aptitude tests, coding rounds, core CS interviews, and HR conversations.",
+      "Designed around the actual stages engineering students face: online aptitude tests, DSA coding rounds, core CS technical interviews, and application tracking.",
     icon: CheckCircle2,
   },
   {
     title: "Honest Over Inflated Metrics",
     description:
-      "Readiness and mastery reflect first-attempt accuracy and real coverage rather than vanity streaks or repeated guesses.",
+      "Readiness and mastery reflect verified aptitude evaluations, completed curriculum topics, and real practice coverage rather than vanity scores.",
     icon: BarChart3,
   },
   {
     title: "Privacy & Security First",
     description:
-      "Private resumes stay in private storage with short-lived links, and every student's practice history is isolated.",
+      "Every student's practice history, company applications, and skill assessments are protected with Supabase authentication and row-level security isolation.",
     icon: ShieldCheck,
   },
 ];

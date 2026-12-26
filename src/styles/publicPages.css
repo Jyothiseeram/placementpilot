@@ -195,3 +195,57 @@
     align-items: flex-start;
   }
 }
+
+.public-legal-doc {
+  max-width: 780px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.public-legal-meta {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-muted, #746b80);
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--color-border, #e9e3f0);
+}
+
+.public-legal-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.public-legal-section h2 {
+  font-size: 20px;
+  color: var(--color-heading, #241b32);
+}
+
+.public-legal-section p,
+.public-legal-section li {
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--color-text, #241b32);
+}
+
+.public-legal-section ul {
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.public-legal-link {
+  color: var(--color-primary, #6d42c7);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.public-legal-footer-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 20px;
+  border-top: 1px solid var(--color-border, #e9e3f0);
+}

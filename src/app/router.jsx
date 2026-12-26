@@ -17,6 +17,10 @@ const Features = lazy(() => import("../pages/public/Features.jsx"));
 const Roadmaps = lazy(() => import("../pages/public/Roadmaps.jsx"));
 const RoadmapPreview = lazy(() => import("../pages/public/RoadmapPreview.jsx"));
 const About = lazy(() => import("../pages/public/About.jsx"));
+const TermsOfService = lazy(
+  () => import("../pages/public/TermsOfService.jsx")
+);
+const PrivacyPolicy = lazy(() => import("../pages/public/PrivacyPolicy.jsx"));
 const Practice = lazy(() => import("../pages/student/Practice.jsx"));
 const NotFound = lazy(() => import("../pages/public/NotFound.jsx"));
 
@@ -117,14 +121,8 @@ export function AppRouteDefinitions() {
           />
           <Route path={ROUTES.PRACTICE} element={<Practice />} />
           <Route path={ROUTES.ABOUT} element={<About />} />
-          <Route
-            path={ROUTES.TERMS}
-            element={<ComingSoon title="Terms of Service" />}
-          />
-          <Route
-            path={ROUTES.PRIVACY}
-            element={<ComingSoon title="Privacy Policy" />}
-          />
+          <Route path={ROUTES.TERMS} element={<TermsOfService />} />
+          <Route path={ROUTES.PRIVACY} element={<PrivacyPolicy />} />
         </Route>
 
         {/* Authentication routes */}
@@ -198,7 +196,25 @@ export function AppRouteDefinitions() {
             />
             <Route
               path={ROUTES.INTERVIEW_HR}
-              element={<Navigate to={ROUTES.INTERVIEW_TECHNICAL} replace />}
+              element={
+                <ComingSoon
+                  title="HR & Behavioural Preparation"
+                  description="HR question banks and STAR-framework answer guides are coming soon."
+                  backTo={ROUTES.INTERVIEW_TECHNICAL}
+                  backLabel="Go to Technical Preparation"
+                />
+              }
+            />
+            <Route
+              path={ROUTES.INTERVIEW_HR_QUESTION}
+              element={
+                <ComingSoon
+                  title="HR & Behavioural Preparation"
+                  description="HR question banks and STAR-framework answer guides are coming soon."
+                  backTo={ROUTES.INTERVIEW_TECHNICAL}
+                  backLabel="Go to Technical Preparation"
+                />
+              }
             />
             <Route
               path={ROUTES.INTERVIEW_QUESTIONS}
@@ -214,11 +230,25 @@ export function AppRouteDefinitions() {
             />
             <Route
               path={ROUTES.MOCK_INTERVIEW_HOME}
-              element={<Navigate to={ROUTES.INTERVIEW_TECHNICAL} replace />}
+              element={
+                <ComingSoon
+                  title="Mock Interviews"
+                  description="Simulated mock interviews and structured feedback are coming soon."
+                  backTo={ROUTES.INTERVIEW_TECHNICAL}
+                  backLabel="Go to Technical Preparation"
+                />
+              }
             />
             <Route
               path={ROUTES.MOCK_INTERVIEW_SESSION}
-              element={<Navigate to={ROUTES.INTERVIEW_TECHNICAL} replace />}
+              element={
+                <ComingSoon
+                  title="Mock Interviews"
+                  description="Simulated mock interviews and structured feedback are coming soon."
+                  backTo={ROUTES.INTERVIEW_TECHNICAL}
+                  backLabel="Go to Technical Preparation"
+                />
+              }
             />
             <Route path={ROUTES.COMPANIES} element={<CompanyApplications />} />
             <Route

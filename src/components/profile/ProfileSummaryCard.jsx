@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { CheckCircle2, GraduationCap, Mail, ShieldCheck } from "lucide-react";
 import { Link } from "react-router-dom";
 import { ROUTES } from "../../app/routes.js";
 import { computeProfileCompletion } from "../../services/profileService.js";
 import { formatDate } from "../../shared/utils/format.js";
+import { isValidHttpUrl } from "../../shared/utils/validators.js";
 import { getProfileInitials } from "../dashboard/dashboardHelpers.js";
 import Badge from "../ui/Badge.jsx";
 import Card from "../ui/Card.jsx";
@@ -18,11 +20,18 @@ function ProfileSummaryCard({
   studentSkills = [],
   isEmailVerified,
 }) {
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState(null);
   const displayName =
     profile?.full_name ||
     user?.user_metadata?.full_name ||
     user?.email ||
     "Student";
+  const safeAvatarUrl = isValidHttpUrl(profile?.avatar_url)
+    ? profile.avatar_url.trim()
+    : null;
+  const showAvatarImage = Boolean(
+    safeAvatarUrl && failedAvatarUrl !== safeAvatarUrl
+  );
   const initials = getProfileInitials(displayName);
   const academicParts = [
     profile?.college_name,
@@ -43,11 +52,12 @@ function ProfileSummaryCard({
     <Card className="pp-profile-summary" elevated>
       <div className="pp-profile-summary__main">
         <div className="pp-profile-summary__identity">
-          {profile?.avatar_url ? (
+          {showAvatarImage ? (
             <img
-              src={profile.avatar_url}
+              src={safeAvatarUrl}
               alt={displayName}
               className="pp-profile-summary__avatar-img"
+              onError={() => setFailedAvatarUrl(safeAvatarUrl)}
             />
           ) : (
             <div className="pp-profile-summary__avatar" aria-hidden="true">

@@ -132,7 +132,7 @@ describe("AppRouter", () => {
     const fourth = renderRoute("/practice");
     expect(
       await screen.findByRole("heading", {
-        name: /practice every hiring round/i,
+        name: /build your placement skills in one place/i,
       })
     ).toBeInTheDocument();
     fourth.unmount();
@@ -142,6 +142,34 @@ describe("AppRouter", () => {
       await screen.findByRole("heading", { name: "About PlacementPilot" })
     ).toBeInTheDocument();
     fifth.unmount();
+
+    const termsRoute = renderRoute("/terms");
+    expect(
+      await screen.findByRole("heading", { name: "Terms of Service" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", {
+        name: /1\. operator & acceptance of terms/i,
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/this feature is currently in development/i)
+    ).not.toBeInTheDocument();
+    termsRoute.unmount();
+
+    const privacyRoute = renderRoute("/privacy");
+    expect(
+      await screen.findByRole("heading", { name: "Privacy Policy" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", {
+        name: /1\. who operates placementpilot/i,
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/this feature is currently in development/i)
+    ).not.toBeInTheDocument();
+    privacyRoute.unmount();
 
     const sixth = renderRoute("/forgot-password");
     expect(
@@ -197,6 +225,21 @@ describe("AppRouter", () => {
     ).toBeInTheDocument();
     inactive.unmount();
 
+    const recoveryBlocked = renderWithMockAuth("/app/dashboard", {
+      isAuthenticated: true,
+      isRecoverySession: true,
+      isLoading: false,
+      user: { id: "s3", email: "recovery@example.edu" },
+      profile: { id: "s3", full_name: "Recovery User", role: "student", is_active: true },
+    });
+    expect(
+      await screen.findByRole("heading", { name: "Set New Password" })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: /welcome back, recovery user/i })
+    ).not.toBeInTheDocument();
+    recoveryBlocked.unmount();
+
     renderWithMockAuth("/admin", {
       isAuthenticated: false,
       isLoading: false,
@@ -206,7 +249,7 @@ describe("AppRouter", () => {
     ).toBeInTheDocument();
   });
 
-  it("enforces authenticated student, public-only, and admin role guards", async () => {
+  it("enforces authenticated student access and redirects non-admins away from /admin", async () => {
     const studentDash = renderWithMockAuth("/app/dashboard", {
       isAuthenticated: true,
       user: { id: "s1", email: "student@example.edu" },
@@ -230,7 +273,9 @@ describe("AppRouter", () => {
       await screen.findByRole("heading", { name: /welcome back, student one/i })
     ).toBeInTheDocument();
     studentOnAdmin.unmount();
+  });
 
+  it("enforces public-only route redirect and admin role console access", async () => {
     const studentOnLogin = renderWithMockAuth(
       { pathname: "/login", state: { from: "/app/practice" } },
       {
@@ -781,6 +826,46 @@ describe("AppRouter", () => {
       await screen.findByRole("heading", { name: "Microsoft — SDE" })
     ).toBeInTheDocument();
   }, 15000);
+
+  it("blocks hidden or unfinished beta routes behind auth and Coming Soon states", async () => {
+    const mockAuthStudent = {
+      isAuthenticated: true,
+      user: { id: "s1", email: "student@example.edu" },
+      profile: { id: "s1", full_name: "Student One", role: "student", is_active: true },
+    };
+
+    const unauthMock = renderWithMockAuth("/app/interviews/mock", {
+      isAuthenticated: false,
+      isLoading: false,
+    });
+    expect(
+      await screen.findByRole("heading", { name: "Welcome Back" })
+    ).toBeInTheDocument();
+    unauthMock.unmount();
+
+    const authMock = renderWithMockAuth("/app/interviews/mock", mockAuthStudent);
+    expect(
+      await screen.findByRole("heading", { name: "Mock Interviews" })
+    ).toBeInTheDocument();
+    expect(screen.getByText("Coming Soon")).toBeInTheDocument();
+    authMock.unmount();
+
+    const authHr = renderWithMockAuth("/app/interview/hr", mockAuthStudent);
+    expect(
+      await screen.findByRole("heading", {
+        name: "HR & Behavioural Preparation",
+      })
+    ).toBeInTheDocument();
+    expect(screen.getByText("Coming Soon")).toBeInTheDocument();
+    authHr.unmount();
+
+    const authPlanner = renderWithMockAuth("/app/planner", mockAuthStudent);
+    expect(
+      await screen.findByRole("heading", { name: "Study Planner" })
+    ).toBeInTheDocument();
+    expect(screen.getByText("Coming Soon")).toBeInTheDocument();
+    authPlanner.unmount();
+  });
 
   it("renders NotFound for invalid routes", async () => {
     renderRoute("/does-not-exist");

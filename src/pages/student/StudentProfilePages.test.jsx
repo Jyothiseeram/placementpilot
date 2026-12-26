@@ -422,4 +422,45 @@ describe("Phase 8 Student Profile, Onboarding & Account Settings", () => {
       });
     });
   });
+
+  it("blocks unsafe avatar URLs and falls back to initials on image error in ProfileSummaryCard", async () => {
+    vi.spyOn(profileService, "fetchStudentProfileBundle")
+      .mockResolvedValueOnce({
+        user: { id: "u-1", email: "aarav@example.edu" },
+        profile: {
+          id: "u-1",
+          full_name: "Aarav Verma",
+          avatar_url: "javascript:alert(1)",
+          role: "student",
+          is_active: true,
+        },
+        preferences: null,
+      })
+      .mockResolvedValueOnce({
+        user: { id: "u-1", email: "aarav@example.edu" },
+        profile: {
+          id: "u-1",
+          full_name: "Aarav Verma",
+          avatar_url: "https://example.edu/broken-avatar.png",
+          role: "student",
+          is_active: true,
+        },
+        preferences: null,
+      });
+
+    const first = renderWithAuth(<StudentProfile />);
+    expect(
+      await screen.findByRole("heading", { name: "Aarav Verma" })
+    ).toBeInTheDocument();
+    expect(screen.queryByAltText("Aarav Verma")).not.toBeInTheDocument();
+    expect(screen.getAllByText("AV").length).toBeGreaterThanOrEqual(1);
+    first.unmount();
+
+    renderWithAuth(<StudentProfile />);
+    const img = await screen.findByAltText("Aarav Verma");
+    expect(img).toHaveAttribute("src", "https://example.edu/broken-avatar.png");
+    fireEvent.error(img);
+    expect(screen.queryByAltText("Aarav Verma")).not.toBeInTheDocument();
+    expect(screen.getAllByText("AV").length).toBeGreaterThanOrEqual(1);
+  });
 });

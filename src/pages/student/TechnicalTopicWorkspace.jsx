@@ -217,6 +217,7 @@ function TechnicalTopicQuestionCard({
         status,
         saveAsNewRevision,
       });
+      setAnswerDraft(null);
       toast.success(
         status === "reviewed"
           ? "Question marked as reviewed!"
@@ -282,22 +283,26 @@ function TechnicalTopicQuestionCard({
         {expanded ? (
           <div className="pp-topic-q-item__workspace">
             <InterviewAnswerEditor
-              mode="text"
-              onModeChange={() => {}}
-              starSupported={false}
               answerText={currentAnswer}
-              onAnswerChange={(val) => {
+              onChangeAnswer={(val) => {
                 setAnswerDraft(val);
                 if (validationError) setValidationError("");
               }}
-              onSaveDraft={() => handlePersist({ status: "attempted" })}
-              onSaveRevision={() =>
+              onSaveDraft={() =>
+                handlePersist({ status: "attempted", saveAsNewRevision: false })
+              }
+              onSaveNewRevision={() =>
                 handlePersist({
-                  status: question.practiceStatus || "attempted",
+                  status:
+                    question.practiceStatus === "reviewed"
+                      ? "reviewed"
+                      : "attempted",
                   saveAsNewRevision: true,
                 })
               }
-              onMarkReviewed={() => handlePersist({ status: "reviewed" })}
+              onMarkReviewed={() =>
+                handlePersist({ status: "reviewed", saveAsNewRevision: false })
+              }
               hasExistingAttempt={Boolean(question.latestAttempt?.id)}
               isReviewed={question.practiceStatus === "reviewed"}
               isSaving={isSavingResponse}
@@ -306,7 +311,7 @@ function TechnicalTopicQuestionCard({
 
             <ReferenceAnswerPanel
               isRevealed={isReferenceRevealed}
-              onReveal={() => setIsReferenceRevealed(true)}
+              onToggleReveal={() => setIsReferenceRevealed((prev) => !prev)}
               reference={reference}
               isLoading={isReferenceLoading}
               error={referenceError}

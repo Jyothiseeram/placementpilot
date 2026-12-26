@@ -13,6 +13,7 @@ import { ROUTES } from "../../app/routes.js";
 import { DSA_TRACKER_STATUSES } from "../../data/dsa100Problems.js";
 import { toAppError } from "../../shared/errors.js";
 import { formatDate } from "../../shared/utils/format.js";
+import { isValidHttpUrl } from "../../shared/utils/validators.js";
 import Badge from "../ui/Badge.jsx";
 import Button from "../ui/Button.jsx";
 import Card from "../ui/Card.jsx";
@@ -61,6 +62,9 @@ function DsaProblemTrackerWorkspace({
   const [saveError, setSaveError] = useState("");
 
   const currentStatus = trackerProgress?.trackerStatus || "not_started";
+  const safeExternalUrl = isValidHttpUrl(problem.externalUrl)
+    ? problem.externalUrl.trim()
+    : null;
   const solveCtaLabel =
     problem.externalPlatform === "GeeksforGeeks"
       ? "Solve on GeeksforGeeks"
@@ -246,31 +250,39 @@ function DsaProblemTrackerWorkspace({
               </div>
 
               <div className="pp-dsa-external-cta-box">
-                <a
-                  href={problem.externalUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="pp-dsa-solve-btn"
-                  onClick={handleExternalOpen}
-                >
-                  <span>{solveCtaLabel}</span>
-                  <ExternalLink size={16} aria-hidden="true" />
-                </a>
+                {safeExternalUrl ? (
+                  <>
+                    <a
+                      href={safeExternalUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="pp-dsa-solve-btn"
+                      onClick={handleExternalOpen}
+                    >
+                      <span>{solveCtaLabel}</span>
+                      <ExternalLink size={16} aria-hidden="true" />
+                    </a>
 
-                <div className="pp-dsa-url-preview">
-                  <span className="pp-dsa-url-preview__label">
-                    Original Problem URL:
-                  </span>
-                  <a
-                    href={problem.externalUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="pp-dsa-url-preview__link"
-                    onClick={handleExternalOpen}
-                  >
-                    {problem.externalUrl}
-                  </a>
-                </div>
+                    <div className="pp-dsa-url-preview">
+                      <span className="pp-dsa-url-preview__label">
+                        Original Problem URL:
+                      </span>
+                      <a
+                        href={safeExternalUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="pp-dsa-url-preview__link"
+                        onClick={handleExternalOpen}
+                      >
+                        {safeExternalUrl}
+                      </a>
+                    </div>
+                  </>
+                ) : (
+                  <p className="pp-coding-problem-row__meta">
+                    External problem URL is unavailable or invalid.
+                  </p>
+                )}
               </div>
 
               <div className="pp-coding-notice pp-coding-notice--info">

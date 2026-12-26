@@ -9,7 +9,7 @@ import "./ComingSoon.css";
  */
 function ComingSoon({
   title = "Coming Soon",
-  description = "This module is scaffolded in the router and will be implemented in an upcoming phase.",
+  description = "This feature is currently in development and will be available in a future update.",
   backTo = "/",
   backLabel = "Back to Home",
 }) {
@@ -19,7 +19,7 @@ function ComingSoon({
         <div className="pp-coming-soon__icon" aria-hidden="true">
           <Compass size={26} />
         </div>
-        <Badge variant="primary">Planned Module</Badge>
+        <Badge variant="primary">Coming Soon</Badge>
         <h1 className="pp-coming-soon__title">{title}</h1>
         <p className="pp-coming-soon__desc">{description}</p>
         <Link to={backTo} className="pp-btn pp-btn--primary pp-btn--md">

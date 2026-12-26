@@ -1,7 +1,7 @@
 -- Company Applications, Skill Gap Analysis, Personalized Roadmaps & RLS pgTAP Tests
 BEGIN;
 
-SELECT plan(33);
+SELECT plan(34);
 
 INSERT INTO auth.users (
   id,
@@ -276,7 +276,7 @@ SELECT is(
   'Student can create and read resources on own roadmap topic'
 );
 
--- Duplicate event prevention
+-- Duplicate event prevention & topic_in_progress event support
 INSERT INTO public.roadmap_progress_events (user_id, application_id, topic_id, event_type, event_key)
 VALUES (
   'a1111111-1111-1111-1111-111111111111',
@@ -284,6 +284,11 @@ VALUES (
   '61111111-0000-0000-0000-000000000001',
   'topic_completed',
   'evt-unique-1'
+);
+
+SELECT lives_ok(
+  $$INSERT INTO public.roadmap_progress_events (user_id, application_id, topic_id, event_type, event_key) VALUES ('a1111111-1111-1111-1111-111111111111', '11111111-0000-0000-0000-000000000001', '61111111-0000-0000-0000-000000000001', 'topic_in_progress', 'evt-in-progress-1')$$,
+  'roadmap_progress_events allows topic_in_progress event_type'
 );
 
 SELECT throws_like(

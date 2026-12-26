@@ -22,7 +22,23 @@ function ApplicationRequirementsTab({
       <Card>
         <div className="pp-company-tab-header">
           <div>
-            <h2 className="pp-company-section-title">Role Overview & Responsibilities</h2>
+            <div className="pp-company-card__badges" style={{ marginBottom: "6px" }}>
+              <h2 className="pp-company-section-title" style={{ margin: 0 }}>
+                Role Overview &amp; Responsibilities
+              </h2>
+              {application.analysisStatus === "analyzed" ? (
+                application.analysisMetadata?.analysisSource === "ai_provider" &&
+                !application.analysisMetadata?.fallbackUsed ? (
+                  <Badge variant="primary">
+                    {application.analysisMetadata?.provider === "openai"
+                      ? "OpenAI"
+                      : "Gemini AI"}
+                  </Badge>
+                ) : (
+                  <Badge variant="warning">Deterministic Fallback</Badge>
+                )
+              ) : null}
+            </div>
             <p className="pp-company-section-sub">
               Structured requirements extracted from the job description without
               inventing unrelated technologies.

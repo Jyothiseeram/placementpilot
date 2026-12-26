@@ -470,6 +470,14 @@
     // },
   },
 
+  "functions": {
+    "analyze-job-application": {
+      "enabled": true,
+      "verify_jwt": true,
+      "entrypoint": "./functions/analyze-job-application/index.js"
+    }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,

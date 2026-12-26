@@ -512,8 +512,17 @@ function ApplicationRoadmapTab({
             <div className="pp-roadmap-overview__titles">
               <div className="pp-roadmap-overview__eyebrow">
                 <Badge variant="primary">
-                  Roadmap v{roadmap.version || 1}
+                  Roadmap v{roadmap.generationVersion || roadmap.version || 1}
                 </Badge>
+                {roadmap.summary?.aiEnriched ? (
+                  <Badge variant="success">
+                    AI-Personalized (
+                    {roadmap.summary?.provider === "openai" ? "OpenAI" : "Gemini"}
+                    )
+                  </Badge>
+                ) : (
+                  <Badge variant="neutral">Rule-Based Plan</Badge>
+                )}
                 <span className="pp-roadmap-overview__meta-dot">
                   {metrics.completedTopics}/{metrics.totalTopics} topics completed
                 </span>
@@ -521,6 +530,11 @@ function ApplicationRoadmapTab({
               <h2 className="pp-roadmap-overview__heading">
                 Personalized Preparation Roadmap
               </h2>
+              {roadmap.summary?.strategySummary ? (
+                <p className="pp-roadmap-overview__meta-dot">
+                  {roadmap.summary.strategySummary}
+                </p>
+              ) : null}
               {application?.companyName ? (
                 <p className="pp-roadmap-overview__meta-dot">
                   {application.companyName}
@@ -570,6 +584,12 @@ function ApplicationRoadmapTab({
         </div>
 
         <div className="pp-roadmap-overview__progress">
+          {roadmap.summary?.fallbackUsed && roadmap.summary?.notice ? (
+            <div className="pp-app-notice" role="status" style={{ marginBottom: "12px" }}>
+              <AlertCircle size={16} aria-hidden="true" />
+              <span>{roadmap.summary.notice}</span>
+            </div>
+          ) : null}
           <div className="pp-roadmap-overview__progress-head">
             <span className="pp-roadmap-overview__progress-label">
               Overall Preparation Readiness

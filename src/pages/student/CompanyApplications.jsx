@@ -222,20 +222,26 @@ function CompanyApplications() {
         targetId = created.id;
       }
 
-      await analyzeApplication({ applicationId: targetId });
+      const analysisRes = await analyzeApplication({ applicationId: targetId });
 
       if (hadRoadmap) {
         const preview = await previewRoadmapRegeneration(user?.id, targetId);
         setFormOpen(false);
         setEditingDetail(null);
         setRegenState({ applicationId: targetId, diff: preview.diff });
-        toast.success("Job analysis updated. Confirm roadmap regeneration to apply changes.");
+        toast.success(
+          analysisRes?.analysis?.fallbackUsed
+            ? "Deterministic fallback analysis saved. Confirm roadmap regeneration to apply changes."
+            : "Job analysis updated with AI. Confirm roadmap regeneration to apply changes."
+        );
         return;
       }
 
       await generateRoadmap({ applicationId: targetId, confirmRegenerate: true });
       toast.success(
-        "Job analysis complete and personalized roadmap generated."
+        analysisRes?.analysis?.fallbackUsed
+          ? "Analysis saved using deterministic fallback and personalized roadmap generated."
+          : "AI job analysis complete and personalized roadmap generated."
       );
       setFormOpen(false);
       setEditingDetail(null);
@@ -283,8 +289,12 @@ function CompanyApplications() {
 
   async function handleRegenerateAnalysis(app) {
     try {
-      await analyzeApplication({ applicationId: app.id });
-      toast.success(`Updated skill gap analysis for ${app.companyName}.`);
+      const res = await analyzeApplication({ applicationId: app.id });
+      toast.success(
+        res?.analysis?.fallbackUsed
+          ? `Updated ${app.companyName} analysis using deterministic fallback.`
+          : `Updated AI skill gap analysis for ${app.companyName}.`
+      );
       navigate(`/app/companies/${app.id}?tab=skills`);
     } catch (err) {
       toast.error(

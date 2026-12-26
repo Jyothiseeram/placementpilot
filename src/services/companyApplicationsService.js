@@ -24,8 +24,12 @@ import {
   isValidHttpUrl,
   validateCompanyApplicationFields,
 } from "../shared/utils/validators.js";
-import { analyzeJobApplicationWithProvider } from "./aiAnalysisProvider.js";
 import {
+  analyzeJobApplicationWithProvider,
+  enrichApplicationPreparationWithProvider,
+} from "./aiAnalysisProvider.js";
+import {
+  applyGeminiRoadmapEnrichment,
   computeRoadmapDiff,
   generatePersonalizedRoadmapPlan,
 } from "./applicationRoadmapGenerator.js";
@@ -1324,7 +1328,8 @@ function buildSkillsInsertRows(
 
     rows.push({
       application_id: applicationId,
-      canonical_skill_id: s.canonicalSkillId || canonicalRow?.id || null,
+      canonical_skill_id:
+        canonicalRow?.id ?? (s.source === "edited" ? null : s.canonicalSkillId || null),
       skill_name: name.slice(0, 120),
       category: VALID_SKILL_CATEGORIES.has(s.category)
         ? s.category
@@ -1989,7 +1994,9 @@ export async function runApplicationAnalysis(
       analysis_metadata: {
         analysisSource: analysisResult.analysisSource || "ai_provider",
         provider: analysisResult.provider || null,
+        model: analysisResult.model || null,
         fallbackUsed: Boolean(analysisResult.fallbackUsed),
+        fallbackReason: analysisResult.fallbackReason || null,
         notice: analysisResult.notice || null,
         error: null,
       },
@@ -2010,14 +2017,19 @@ export async function runApplicationAnalysis(
     (canonicalRows || []).map((c) => [c.slug, c])
   );
 
+  const hasReviewedSkills = Boolean(
+    reviewedAnalysis && Array.isArray(reviewedAnalysis.skills)
+  );
+
   const normalizedExtractedSkills = (analysisResult.skills || []).map((s) => ({
     ...s,
     source: ["manual", "ai_extracted", "edited"].includes(s?.source)
       ? s.source
       : "ai_extracted",
   }));
-  const mergedInputSkills =
-    normalizedExtractedSkills.length > 0
+  const mergedInputSkills = hasReviewedSkills
+    ? normalizedExtractedSkills
+    : normalizedExtractedSkills.length > 0
       ? [...manualOnlySkills, ...normalizedExtractedSkills]
       : skills;
 
@@ -2028,7 +2040,7 @@ export async function runApplicationAnalysis(
   );
 
   let persistedSkills = [];
-  if (skillRows.length > 0) {
+  if (hasReviewedSkills || skillRows.length > 0) {
     const { error: clearSkillsErr } = await supabase
       .from("application_skills")
       .delete()
@@ -2037,16 +2049,18 @@ export async function runApplicationAnalysis(
       throw toAppError(clearSkillsErr, "Unable to refresh analyzed skills.");
     }
 
-    const { data: insertedSkills, error: insErr } = await supabase
-      .from("application_skills")
-      .insert(skillRows)
-      .select(
-        "id, application_id, canonical_skill_id, skill_name, category, requirement_type, priority, description, technical_competencies, source"
-      );
-    if (insErr) {
-      throw toAppError(insErr, "Unable to persist analyzed skills.");
+    if (skillRows.length > 0) {
+      const { data: insertedSkills, error: insErr } = await supabase
+        .from("application_skills")
+        .insert(skillRows)
+        .select(
+          "id, application_id, canonical_skill_id, skill_name, category, requirement_type, priority, description, technical_competencies, source"
+        );
+      if (insErr) {
+        throw toAppError(insErr, "Unable to persist analyzed skills.");
+      }
+      persistedSkills = insertedSkills ?? [];
     }
-    persistedSkills = insertedSkills ?? [];
   }
 
   // Map skills to supplied selection rounds (never inventing rounds)
@@ -2175,7 +2189,7 @@ export async function previewRoadmapRegeneration(expectedUserId, applicationId) 
 export async function generateOrRegenerateApplicationRoadmap(
   expectedUserId,
   applicationId,
-  { confirmRegenerate = false } = {}
+  { confirmRegenerate = false, useAiEnrichment = true } = {}
 ) {
   const { supabase, user } = await requireAuthenticatedSessionUser(expectedUserId);
   const userId = user.id;
@@ -2232,7 +2246,7 @@ export async function generateOrRegenerateApplicationRoadmap(
     supabase.from("roadmap_items").select("id, slug, domain"),
   ]);
 
-  const plan = generatePersonalizedRoadmapPlan({
+  const baselinePlan = generatePersonalizedRoadmapPlan({
     application: detail.application,
     skills: detail.skills,
     assessments: freshAssessments,
@@ -2242,6 +2256,57 @@ export async function generateOrRegenerateApplicationRoadmap(
     dbMappings: mappingsRes?.error ? [] : mappingsRes?.data ?? [],
     roadmapItems: roadmapItemsRes?.error ? [] : roadmapItemsRes?.data ?? [],
   });
+
+  const enrichment = useAiEnrichment
+    ? await enrichApplicationPreparationWithProvider({
+        applicationId,
+        companyName: detail.application.companyName,
+        jobRole: detail.application.jobRole,
+        jobDescription: detail.application.jobDescription,
+        skills: detail.skills,
+        assessments: freshAssessments,
+        rounds: detail.rounds,
+        plan: baselinePlan,
+      })
+    : null;
+
+  const plan = applyGeminiRoadmapEnrichment(baselinePlan, enrichment);
+
+  // Merge AI-enriched skill-gap explanations/recommendations without altering verified learningStatus or evidence
+  if (enrichment?.enriched && enrichment.skillGapInsights.length > 0 && freshAssessments.length > 0) {
+    const insightBySkillName = new Map(
+      enrichment.skillGapInsights
+        .filter((i) => i?.skillName)
+        .map((i) => [i.skillName.trim().toLowerCase(), i])
+    );
+
+    const enrichedAssessmentRows = [];
+    for (const a of freshAssessments) {
+      const insight = insightBySkillName.get(
+        String(a.skillName || "").trim().toLowerCase()
+      );
+      if (!insight) continue;
+      enrichedAssessmentRows.push({
+        application_id: applicationId,
+        skill_id: a.skillId,
+        learning_status: a.learningStatus,
+        evidence_summary: a.evidenceSummary,
+        evidence_source: a.evidenceSource,
+        proficiency_score: a.proficiencyScore,
+        identified_gap: insight.identifiedGap || a.identifiedGap,
+        recommended_action: insight.recommendedAction || a.recommendedAction,
+        analyzed_at: new Date().toISOString(),
+      });
+    }
+
+    if (enrichedAssessmentRows.length > 0) {
+      await upsertApplicationSkillAssessments(
+        supabase,
+        applicationId,
+        enrichedAssessmentRows
+      );
+    }
+  }
 
   let roadmapId = detail.roadmap?.id || null;
   let nextVersion = 1;

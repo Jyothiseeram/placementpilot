@@ -277,6 +277,7 @@ export function validateAndNormalizeAnalysis(rawPayload, context = {}) {
   return {
     analysisSource: rawPayload.analysisSource || "ai_provider",
     provider: rawPayload.provider || null,
+    model: rawPayload.model || null,
     analyzedAt: rawPayload.analyzedAt || new Date().toISOString(),
     roleOverview:
       typeof rawPayload.roleOverview === "string"

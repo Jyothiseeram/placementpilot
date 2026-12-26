@@ -116,6 +116,17 @@ function AnalysisReviewBody({
       }
     >
       <div className="pp-app-form">
+        <div className="pp-company-card__badges">
+          {draft.analysisSource === "ai_provider" && !draft.fallbackUsed ? (
+            <Badge variant="primary">
+              AI-Generated ({draft.provider === "openai" ? "OpenAI" : "Gemini"}
+              {draft.model ? ` · ${draft.model}` : ""})
+            </Badge>
+          ) : (
+            <Badge variant="warning">Deterministic Fallback Extractor</Badge>
+          )}
+        </div>
+
         {draft.notice ? (
           <div className="pp-app-notice" role="status">
             <AlertTriangle size={16} aria-hidden="true" />

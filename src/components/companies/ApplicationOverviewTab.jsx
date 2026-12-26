@@ -203,6 +203,26 @@ function ApplicationOverviewTab({
         </Card>
       </div>
 
+      {application.analysisStatus === "analyzed" ? (
+        <div className="pp-company-card__badges">
+          {application.analysisMetadata?.analysisSource === "ai_provider" &&
+          !application.analysisMetadata?.fallbackUsed ? (
+            <Badge variant="primary">
+              AI-Analyzed (
+              {application.analysisMetadata?.provider === "openai"
+                ? "OpenAI"
+                : "Gemini"}
+              {application.analysisMetadata?.model
+                ? ` · ${application.analysisMetadata.model}`
+                : ""}
+              )
+            </Badge>
+          ) : (
+            <Badge variant="warning">Deterministic Fallback Analysis</Badge>
+          )}
+        </div>
+      ) : null}
+
       {application.analysisMetadata?.notice ? (
         <div className="pp-app-notice" role="status">
           <AlertTriangle size={16} aria-hidden="true" />

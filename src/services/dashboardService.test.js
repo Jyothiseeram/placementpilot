@@ -507,5 +507,25 @@ describe("dashboardService", () => {
         name: "Technical Interview - Round 1",
       });
     });
+
+    it("counts all active application_status schema values and excludes terminal outcomes", () => {
+      const summary = buildDashboardSummary({
+        user: { id: "u-1", email: "a@example.edu" },
+        profile: { id: "u-1", full_name: "Student A", role: "student" },
+        companyApplications: [
+          { id: "a-1", company_name: "C1", job_role: "SDE", application_status: "interested" },
+          { id: "a-2", company_name: "C2", job_role: "SDE", application_status: "applied" },
+          { id: "a-3", company_name: "C3", job_role: "SDE", application_status: "assessment_scheduled" },
+          { id: "a-4", company_name: "C4", job_role: "SDE", application_status: "interview_scheduled" },
+          { id: "a-5", company_name: "C5", job_role: "SDE", application_status: "in_progress" },
+          { id: "a-6", company_name: "C6", job_role: "SDE", application_status: "selected" },
+          { id: "a-7", company_name: "C7", job_role: "SDE", application_status: "rejected" },
+          { id: "a-8", company_name: "C8", job_role: "SDE", application_status: "withdrawn" },
+        ],
+      });
+
+      expect(summary.companyOverview.totalApplications).toBe(8);
+      expect(summary.companyOverview.activeApplications).toBe(5);
+    });
   });
 });

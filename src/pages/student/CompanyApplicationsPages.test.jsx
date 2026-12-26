@@ -656,6 +656,7 @@ describe("Company Applications & Personalized Roadmap Pages", () => {
         name: /microsoft — software development engineer/i,
       })
     ).toBeInTheDocument();
+    expect(screen.getByText("Rule-Based Plan")).toBeInTheDocument();
 
     // Covered topic stays visible alongside new topic
     expect(screen.getByText("Arrays")).toBeInTheDocument();

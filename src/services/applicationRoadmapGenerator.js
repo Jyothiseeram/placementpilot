@@ -600,3 +600,91 @@ export function computeRoadmapDiff(existingRoadmap, nextPlan) {
     preservedCompleted,
   };
 }
+
+/**
+ * Applies validated Gemini roadmap enrichment onto a deterministic baseline plan
+ * while strictly preserving canonicalSkillId, linkedRoadmapItemId, linkedTopicSlug,
+ * linkedModule, categoryGroup, learningStatus, isCompleted, completedAt, and studentNotes.
+ */
+export function applyGeminiRoadmapEnrichment(plan, enrichment = null) {
+  if (!plan || !Array.isArray(plan.modules)) {
+    return plan;
+  }
+
+  if (!enrichment?.enriched) {
+    return {
+      ...plan,
+      summary: {
+        ...plan.summary,
+        aiEnriched: false,
+        provider: null,
+        model: null,
+        strategySummary: null,
+        fallbackUsed: Boolean(enrichment?.fallbackUsed),
+        fallbackReason: enrichment?.fallbackReason || null,
+        notice: enrichment?.notice || null,
+      },
+    };
+  }
+
+  const enrichmentByTopicName = new Map();
+  for (const item of enrichment.topicEnrichments || []) {
+    if (!item || typeof item.topicName !== "string") continue;
+    const key = item.topicName.trim().toLowerCase();
+    if (key && !enrichmentByTopicName.has(key)) {
+      enrichmentByTopicName.set(key, item);
+    }
+  }
+
+  const modules = plan.modules.map((mod) => ({
+    ...mod,
+    topics: (mod.topics || []).map((topic) => {
+      const key = String(topic.topicName || "").trim().toLowerCase();
+      const extra = enrichmentByTopicName.get(key);
+      if (!extra) return topic;
+
+      const nextDescription =
+        typeof extra.description === "string" && extra.description.trim()
+          ? extra.description.trim()
+          : topic.description;
+      const nextSubtopics =
+        Array.isArray(extra.subtopics) && extra.subtopics.length > 0
+          ? extra.subtopics
+          : topic.subtopics;
+      const nextCheckpoints =
+        Array.isArray(extra.assessmentCheckpoints) &&
+        extra.assessmentCheckpoints.length > 0
+          ? extra.assessmentCheckpoints
+          : topic.assessmentCheckpoints;
+      const nextMinutes =
+        !topic.isCompleted &&
+        Number.isFinite(extra.estimatedDurationMinutes) &&
+        extra.estimatedDurationMinutes >= 10
+          ? extra.estimatedDurationMinutes
+          : topic.estimatedDurationMinutes;
+
+      return {
+        ...topic,
+        description: nextDescription,
+        subtopics: nextSubtopics,
+        assessmentCheckpoints: nextCheckpoints,
+        estimatedDurationMinutes: nextMinutes,
+      };
+    }),
+  }));
+
+  return {
+    ...plan,
+    modules,
+    summary: {
+      ...plan.summary,
+      aiEnriched: true,
+      provider: enrichment.provider || "gemini",
+      model: enrichment.model || null,
+      strategySummary: enrichment.strategySummary || null,
+      fallbackUsed: false,
+      fallbackReason: null,
+      notice: null,
+    },
+  };
+}

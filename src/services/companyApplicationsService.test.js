@@ -649,6 +649,101 @@ describe("companyApplicationsService, roadmap generator & sync", () => {
       });
     });
 
+    it("preserves user edits and deletions on previously manual skills during reviewed analysis", async () => {
+      tableQueue.company_applications = [
+        {
+          data: {
+            id: "app-1",
+            user_id: "u-1",
+            company_name: "Acme",
+            job_role: "Backend Engineer",
+            application_status: "interested",
+            job_description: "Node.js and SQL required.",
+            analysis_status: "not_analyzed",
+          },
+          error: null,
+        },
+        { data: null, error: null },
+      ];
+      tableQueue.application_skills = [
+        {
+          data: [
+            {
+              id: "sk-manual-1",
+              application_id: "app-1",
+              canonical_skill_id: "can-react",
+              skill_name: "React",
+              category: "frontend",
+              requirement_type: "required",
+              priority: "medium",
+              source: "manual",
+            },
+            {
+              id: "sk-manual-2",
+              application_id: "app-1",
+              canonical_skill_id: null,
+              skill_name: "Legacy Skill",
+              category: "dev_tools",
+              requirement_type: "preferred",
+              priority: "low",
+              source: "manual",
+            },
+          ],
+          error: null,
+        },
+        { data: null, error: null },
+        {
+          data: [
+            {
+              id: "sk-new-1",
+              application_id: "app-1",
+              canonical_skill_id: "can-react",
+              skill_name: "React",
+              category: "frontend",
+              requirement_type: "preferred",
+              priority: "critical",
+              source: "edited",
+            },
+          ],
+          error: null,
+        },
+      ];
+      tableQueue.canonical_skills = [
+        { data: [{ id: "can-react", slug: "react" }], error: null },
+        { data: [{ id: "can-react", slug: "react", name: "React", category: "frontend", aliases: ["react"], default_domain: "technical" }], error: null },
+        { data: [{ id: "can-react", slug: "react" }], error: null },
+        { data: [{ id: "can-react", slug: "react", name: "React", category: "frontend", aliases: ["react"], default_domain: "technical" }], error: null },
+      ];
+
+      await runApplicationAnalysis("u-1", "app-1", {
+        reviewedAnalysis: {
+          roleOverview: "Backend Engineer role",
+          responsibilities: ["Build APIs"],
+          requiredQualifications: [],
+          preferredQualifications: [],
+          ambiguities: [],
+          skills: [
+            {
+              skillName: "React",
+              category: "frontend",
+              requirementType: "preferred",
+              priority: "critical",
+              source: "edited",
+            },
+          ],
+        },
+      });
+
+      const insertedSkills = captures.application_skills.inserts[0];
+      expect(insertedSkills).toHaveLength(1);
+      expect(insertedSkills[0]).toMatchObject({
+        skill_name: "React",
+        requirement_type: "preferred",
+        priority: "critical",
+        source: "edited",
+      });
+    });
+
     it("resolves stable Technical/Aptitude topic mappings, unmapped fallbacks, and multi-question Aptitude thresholds", () => {
       const roadmapItems = [
         { id: "ri-arr", slug: "arrays", title: "Arrays", domain: "dsa" },

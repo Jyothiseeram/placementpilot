@@ -22,8 +22,13 @@ const DOMAIN_ROUTES = {
 };
 
 const ACTIVE_APPLICATION_STATUSES = new Set([
-  "planning",
+  "interested",
   "applied",
+  "assessment_scheduled",
+  "interview_scheduled",
+  "in_progress",
+  // Legacy aliases retained for historical rows
+  "planning",
   "assessment",
   "interviewing",
 ]);
@@ -758,7 +763,7 @@ export function buildDashboardSummary({
         id: app.id,
         companyName: app.company_name,
         jobRole: app.job_role,
-        applicationStatus: app.application_status || "planning",
+        applicationStatus: app.application_status || "interested",
         skillCount: appSkills.length,
         coveredSkillCount: coveredSkillsCount,
         skillGapCount,

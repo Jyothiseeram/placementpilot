@@ -1,10 +1,14 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useAuth } from "../hooks/useAuth.js";
+import Login from "../pages/auth/Login.jsx";
 import {
   resetSupabaseClient,
   setSupabaseClient,
 } from "../shared/supabaseRegistry.js";
+import ProtectedRoute from "./guards/ProtectedRoute.jsx";
+import PublicOnlyRoute from "./guards/PublicOnlyRoute.jsx";
 import { AuthProvider } from "./providers.jsx";
 
 function AuthConsumer() {
@@ -167,5 +171,113 @@ describe("AuthProvider", () => {
     expect(mockClient.auth.refreshSession).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId("auth")).toHaveTextContent("false");
     expect(screen.getByTestId("expired")).toHaveTextContent("true");
+  });
+
+  it("restores an active session on startup and loads the user profile from the registered client", async () => {
+    const validExp = Math.floor(Date.now() / 1000) + 3600;
+    const restoredSession = {
+      access_token: "restored-tok",
+      expires_at: validExp,
+      user: {
+        id: "u-restored",
+        email: "restored@example.edu",
+        email_confirmed_at: "2026-12-20T00:00:00Z",
+      },
+    };
+    mockClient.auth.getSession.mockResolvedValueOnce({
+      data: { session: restoredSession },
+      error: null,
+    });
+    mockClient.from.mockReturnValueOnce({
+      select: () => ({
+        eq: () => ({
+          maybeSingle: vi.fn().mockResolvedValue({
+            data: {
+              id: "u-restored",
+              full_name: "Restored Student",
+              role: "student",
+              is_active: true,
+            },
+            error: null,
+          }),
+        }),
+      }),
+    });
+
+    render(
+      <AuthProvider>
+        <AuthConsumer />
+      </AuthProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("loading")).toHaveTextContent("false");
+    });
+
+    expect(screen.getByTestId("auth")).toHaveTextContent("true");
+    expect(screen.getByTestId("email")).toHaveTextContent(
+      "restored@example.edu"
+    );
+    expect(screen.getByTestId("fullname")).toHaveTextContent(
+      "Restored Student"
+    );
+  });
+
+  it("allows login with the initialized client and grants access to protected routes", async () => {
+    mockClient.auth.signInWithPassword = vi.fn(async () => {
+      const nextSession = {
+        access_token: "login-tok",
+        expires_at: Math.floor(Date.now() / 1000) + 3600,
+        user: {
+          id: "u-login",
+          email: "student@example.edu",
+          email_confirmed_at: "2026-12-20T00:00:00Z",
+        },
+      };
+      authStateHandler("SIGNED_IN", nextSession);
+      return {
+        data: { user: nextSession.user, session: nextSession },
+        error: null,
+      };
+    });
+
+    render(
+      <AuthProvider>
+        <MemoryRouter initialEntries={["/app/dashboard"]}>
+          <Routes>
+            <Route element={<PublicOnlyRoute />}>
+              <Route path="/login" element={<Login />} />
+            </Route>
+            <Route element={<ProtectedRoute />}>
+              <Route
+                path="/app/dashboard"
+                element={<div>Protected Student Workspace</div>}
+              />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </AuthProvider>
+    );
+
+    // Unauthenticated visitor is redirected from /app/dashboard to /login
+    expect(
+      await screen.findByRole("heading", { name: "Welcome Back" })
+    ).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Email Address"), {
+      target: { value: "student@example.edu" },
+    });
+    fireEvent.change(screen.getByLabelText("Password"), {
+      target: { value: "StrongPass#1" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Login" }));
+
+    expect(mockClient.auth.signInWithPassword).toHaveBeenCalledWith({
+      email: "student@example.edu",
+      password: "StrongPass#1",
+    });
+    expect(
+      await screen.findByText("Protected Student Workspace")
+    ).toBeInTheDocument();
   });
 });

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
   getSupabase,
+  hasSupabaseClient,
   resetSupabaseClient,
   setSupabaseClient,
 } from "./supabaseRegistry.js";
@@ -11,12 +12,14 @@ describe("supabaseRegistry", () => {
   });
 
   it("throws a clear error if getSupabase is called before registration", () => {
+    expect(hasSupabaseClient()).toBe(false);
     expect(() => getSupabase()).toThrow(/not registered/i);
   });
 
   it("returns the registered client after setSupabaseClient", () => {
     const fakeClient = { auth: {}, from: () => {} };
     setSupabaseClient(fakeClient);
+    expect(hasSupabaseClient()).toBe(true);
     expect(getSupabase()).toBe(fakeClient);
   });
 

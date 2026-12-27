@@ -308,4 +308,21 @@ describe("authService", () => {
     expect(eqMock).toHaveBeenCalledWith("id", "u1");
     expect(updated.role).toBe("student");
   });
+
+  it("blocks auth service execution before a Supabase client is registered", async () => {
+    resetSupabaseClient();
+
+    await expect(
+      signInWithPassword({ email: "student@example.edu", password: "Password1!" })
+    ).rejects.toThrow(/Supabase client is not registered/i);
+    await expect(getSession()).rejects.toThrow(
+      /Supabase client is not registered/i
+    );
+    await expect(signOut()).rejects.toThrow(
+      /Supabase client is not registered/i
+    );
+    expect(() => subscribeToAuthState(vi.fn())).toThrow(
+      /Supabase client is not registered/i
+    );
+  });
 });

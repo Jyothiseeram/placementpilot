@@ -29,8 +29,11 @@ function ResetPassword() {
     isAuthenticated,
     isRecoverySession,
     isLoading: authLoading,
+    authError,
     signOut,
   } = useAuth();
+  const configError =
+    authError?.code === "SUPABASE_NOT_CONFIGURED" ? authError : null;
 
   const callbackParams = parseAuthCallbackParams(location.search, location.hash);
   const urlError =
@@ -60,7 +63,7 @@ function ResetPassword() {
   const [isLeavingToLogin, setIsLeavingToLogin] = useState(false);
 
   useEffect(() => {
-    if (!needsTokenExchange || linkVerified) {
+    if (configError || !needsTokenExchange || linkVerified) {
       return undefined;
     }
 
@@ -119,9 +122,10 @@ function ResetPassword() {
     linkVerified,
     location.pathname,
     needsTokenExchange,
+    configError,
   ]);
 
-  const effectiveLinkError = urlError || linkError;
+  const effectiveLinkError = configError?.message || urlError || linkError;
   const canResetPassword =
     !effectiveLinkError &&
     (isRecoverySession ||

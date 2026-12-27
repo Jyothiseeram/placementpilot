@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ROUTES } from "../../app/routes.js";
 import { toast } from "../../components/ui/toast.js";
+import { useAuth } from "../../hooks/useAuth.js";
 import { usePageTitle } from "../../hooks/usePageTitle.js";
 import { toAppError } from "../../shared/errors.js";
 import { requestPasswordReset } from "../../shared/services/authService.js";
@@ -13,6 +14,10 @@ function ForgotPassword() {
     "Forgot Password",
     "Request a password reset link for your PlacementPilot account."
   );
+
+  const { authError } = useAuth();
+  const configError =
+    authError?.code === "SUPABASE_NOT_CONFIGURED" ? authError : null;
 
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
@@ -35,6 +40,13 @@ function ForgotPassword() {
     setError("");
     setFormError("");
     setSuccessMessage("");
+
+    if (configError) {
+      setFormError(configError.message);
+      toast.error(configError.message);
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
@@ -73,6 +85,15 @@ function ForgotPassword() {
         noValidate
         aria-busy={isSubmitting}
       >
+        {configError && !formError ? (
+          <div
+            className="auth-status-banner auth-status-banner--error"
+            role="alert"
+          >
+            {configError.message}
+          </div>
+        ) : null}
+
         {formError ? (
           <div
             className="auth-status-banner auth-status-banner--error"

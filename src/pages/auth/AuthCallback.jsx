@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ROUTES } from "../../app/routes.js";
+import { useAuth } from "../../hooks/useAuth.js";
 import { usePageTitle } from "../../hooks/usePageTitle.js";
 import { toAppError } from "../../shared/errors.js";
 import {
@@ -20,6 +21,9 @@ function AuthCallback() {
 
   const location = useLocation();
   const navigate = useNavigate();
+  const { authError } = useAuth();
+  const configError =
+    authError?.code === "SUPABASE_NOT_CONFIGURED" ? authError : null;
 
   const [status, setStatus] = useState("verifying");
   const [message, setMessage] = useState(
@@ -30,6 +34,13 @@ function AuthCallback() {
     let active = true;
 
     async function handleCallback() {
+      if (configError) {
+        if (!active) return;
+        setStatus("error");
+        setMessage(configError.message);
+        return;
+      }
+
       const params = parseAuthCallbackParams(location.search, location.hash);
 
       if (params.error || params.errorDescription) {
@@ -137,7 +148,7 @@ function AuthCallback() {
     return () => {
       active = false;
     };
-  }, [location.hash, location.pathname, location.search, navigate]);
+  }, [configError, location.hash, location.pathname, location.search, navigate]);
 
   return (
     <div className="auth-card-shell">

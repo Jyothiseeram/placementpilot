@@ -18,7 +18,9 @@ function Login() {
 
   const navigate = useNavigate();
   const location = useLocation();
-  const { sessionExpired, clearSessionExpired } = useAuth();
+  const { sessionExpired, clearSessionExpired, authError } = useAuth();
+  const configError =
+    authError?.code === "SUPABASE_NOT_CONFIGURED" ? authError : null;
 
   const showSessionExpired = Boolean(
     location.state?.sessionExpired || sessionExpired
@@ -59,6 +61,13 @@ function Login() {
     setIsSubmitting(true);
     setFormError(null);
     setSuccessMessage("");
+
+    if (configError) {
+      setFormError(configError);
+      toast.error(configError.message);
+      setIsSubmitting(false);
+      return;
+    }
 
     try {
       await signInWithPassword({
@@ -148,6 +157,15 @@ function Login() {
               >
                 Your account is inactive. Please contact support or sign in with
                 an active account.
+              </div>
+            ) : null}
+
+            {configError && !formError ? (
+              <div
+                className="auth-status-banner auth-status-banner--error"
+                role="alert"
+              >
+                {configError.message}
               </div>
             ) : null}
 

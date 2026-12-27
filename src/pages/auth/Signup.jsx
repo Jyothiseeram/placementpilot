@@ -4,6 +4,7 @@ import { ROUTES } from "../../app/routes.js";
 import AuthPasswordField from "../../components/auth/AuthPasswordField.jsx";
 import PasswordStrengthIndicator from "../../components/auth/PasswordStrengthIndicator.jsx";
 import { toast } from "../../components/ui/toast.js";
+import { useAuth } from "../../hooks/useAuth.js";
 import { usePageTitle } from "../../hooks/usePageTitle.js";
 import { toAppError } from "../../shared/errors.js";
 import { signUpWithPassword } from "../../shared/services/authService.js";
@@ -17,6 +18,9 @@ function Signup() {
   );
 
   const navigate = useNavigate();
+  const { authError } = useAuth();
+  const configError =
+    authError?.code === "SUPABASE_NOT_CONFIGURED" ? authError : null;
 
   const [values, setValues] = useState({
     fullName: "",
@@ -65,6 +69,13 @@ function Signup() {
     setIsSubmitting(true);
     setFormError("");
     setSuccessMessage("");
+
+    if (configError) {
+      setFormError(configError.message);
+      toast.error(configError.message);
+      setIsSubmitting(false);
+      return;
+    }
 
     try {
       const trimmedEmail = values.email.trim();
@@ -175,6 +186,15 @@ function Signup() {
             noValidate
             aria-busy={isSubmitting}
           >
+            {configError && !formError ? (
+              <div
+                className="auth-status-banner auth-status-banner--error"
+                role="alert"
+              >
+                {configError.message}
+              </div>
+            ) : null}
+
             {formError ? (
               <div
                 className="auth-status-banner auth-status-banner--error"

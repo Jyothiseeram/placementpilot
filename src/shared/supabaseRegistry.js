@@ -26,6 +26,14 @@ export function getSupabase() {
 }
 
 /**
+ * Returns whether a Supabase client instance is currently registered.
+ * @returns {boolean}
+ */
+export function hasSupabaseClient() {
+  return Boolean(registeredClient);
+}
+
+/**
  * Clears the registered client (intended for isolated unit tests).
  */
 export function resetSupabaseClient() {

@@ -3,7 +3,12 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "../lib/queryClient.js";
 import { useUiStore } from "../stores/uiStore.js";
 import { AuthContext } from "../hooks/useAuth.js";
-import "../services/supabase.js";
+import {
+  getSupabaseConfigError,
+  initializeSupabase,
+  isSupabaseConfigured,
+} from "../services/supabase.js";
+import { hasSupabaseClient } from "../shared/supabaseRegistry.js";
 import { queryKeys } from "../shared/constants/queryKeys.js";
 import { toAppError } from "../shared/errors.js";
 import {
@@ -73,6 +78,17 @@ export function AuthProvider({ children }) {
 
     async function initAuth() {
       try {
+        if (!hasSupabaseClient()) {
+          if (isSupabaseConfigured) {
+            initializeSupabase();
+          } else {
+            const configError = getSupabaseConfigError();
+            if (configError) {
+              throw configError;
+            }
+          }
+        }
+
         unsubscribe = subscribeToAuthState((event, nextSession) => {
           if (!active) return;
           setAuthEvent(event);

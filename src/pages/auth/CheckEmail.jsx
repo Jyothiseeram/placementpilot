@@ -16,7 +16,9 @@ function CheckEmail() {
   );
 
   const location = useLocation();
-  const { isAuthenticated, isEmailVerified, user } = useAuth();
+  const { isAuthenticated, isEmailVerified, user, authError } = useAuth();
+  const configError =
+    authError?.code === "SUPABASE_NOT_CONFIGURED" ? authError : null;
 
   const searchParams = new URLSearchParams(location.search);
   const initialEmail =
@@ -51,6 +53,13 @@ function CheckEmail() {
     setEmailError("");
     setResendError("");
     setResendSuccess("");
+
+    if (configError) {
+      setResendError(configError.message);
+      toast.error(configError.message);
+      return;
+    }
+
     setIsResending(true);
 
     try {
@@ -125,6 +134,15 @@ function CheckEmail() {
                   : "Verification pending. Check your inbox for the confirmation link, or enter your email below to resend it."}
               </div>
             )}
+
+            {configError && !resendError ? (
+              <div
+                className="auth-status-banner auth-status-banner--error"
+                role="alert"
+              >
+                {configError.message}
+              </div>
+            ) : null}
 
             {resendError ? (
               <div

@@ -165,6 +165,33 @@ describe("Phase 4 Authentication Interfaces", () => {
         /your account is inactive/i
       );
     });
+
+    it("surfaces a clear configuration error instead of invoking auth when Supabase env vars are missing", () => {
+      renderWithAuth(<Login />, {
+        route: "/login",
+        authValue: {
+          authError: {
+            code: "SUPABASE_NOT_CONFIGURED",
+            message:
+              "Authentication service is not configured. Missing VITE_SUPABASE_URL.",
+          },
+        },
+      });
+
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        /missing VITE_SUPABASE_URL/i
+      );
+
+      fireEvent.change(screen.getByLabelText("Email Address"), {
+        target: { value: "student@example.edu" },
+      });
+      fireEvent.change(screen.getByLabelText("Password"), {
+        target: { value: "StrongPass1!" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Login" }));
+
+      expect(authService.signInWithPassword).not.toHaveBeenCalled();
+    });
   });
 
   describe("Registration (Signup)", () => {

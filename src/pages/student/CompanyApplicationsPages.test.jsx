@@ -885,4 +885,60 @@ describe("Company Applications & Personalized Roadmap Pages", () => {
       });
     });
   });
+
+  it("displays friendly network error when TypeError: Failed to fetch occurs and recovers on Retry Loading Applications", async () => {
+    const spy = vi
+      .spyOn(companyService, "fetchCompanyApplicationsList")
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce({
+        overview: {
+          totalApplications: 1,
+          preparingCount: 1,
+          upcomingRoundsCount: 0,
+          coverageEligibleCount: 1,
+          averagePreparationCoverage: 0,
+        },
+        applications: [
+          {
+            id: "app-recovered",
+            companyName: "Atlassian",
+            jobRole: "Software Engineer",
+            applicationStatus: "interested",
+            applicationStatusLabel: "Interested",
+            applicationStatusVariant: "neutral",
+            analysisStatus: "not_analyzed",
+            requiredSkillsCount: 0,
+            skillGapsCount: 0,
+            roundsCount: 0,
+            hasUpcomingRound: false,
+            hasRoadmap: false,
+            totalTopicsCount: 0,
+            completedTopicsCount: 0,
+            roadmapCompletionPercentage: 0,
+            preparationCoverage: 0,
+            preparationStatus: "not_started",
+            preparationStatusLabel: "Not Started",
+            preparationStatusVariant: "neutral",
+            isRoadmapCompleted: false,
+            nextRecommendedActivity: null,
+          },
+        ],
+      });
+
+    renderWithQuery(<CompanyApplications />);
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(/unable to load company applications/i);
+    expect(alert).toHaveTextContent(/unable to reach the server/i);
+    expect(alert).not.toHaveTextContent(/typeerror/i);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /retry loading applications/i })
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: "Atlassian" })
+    ).toBeInTheDocument();
+    expect(spy).toHaveBeenCalledTimes(2);
+  });
 });

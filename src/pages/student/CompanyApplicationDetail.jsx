@@ -74,6 +74,7 @@ function CompanyApplicationDetail() {
   const {
     detail,
     isLoading,
+    isRetrying,
     error,
     refetch,
     updateApplication,
@@ -267,6 +268,7 @@ function CompanyApplicationDetail() {
             message={error.message || "Could not load application workspace."}
             onRetry={() => refetch()}
             retryLabel="Retry Loading"
+            isRetrying={isRetrying}
           />
         </Card>
       </div>

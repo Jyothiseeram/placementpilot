@@ -1124,5 +1124,70 @@ describe("companyApplicationsService, roadmap generator & sync", () => {
         status: "completed",
       });
     });
+
+    it("normalizes TypeError: Failed to fetch, refreshes expired sessions, deduplicates concurrent fetches, and chunks >50 applications", async () => {
+      // 1. TypeError: Failed to fetch from PostgREST -> NETWORK_ERROR AppError
+      tableQueue.company_applications = [
+        {
+          data: null,
+          error: { message: "TypeError: Failed to fetch", details: "", hint: "", code: "" },
+        },
+      ];
+      await expect(fetchCompanyApplicationsList("u-1")).rejects.toMatchObject({
+        code: "NETWORK_ERROR",
+        status: 0,
+      });
+
+      // 2. Expired session refreshes before querying
+      const expiredAt = Math.floor(Date.now() / 1000) - 60;
+      const freshAt = Math.floor(Date.now() / 1000) + 3600;
+      mockClient.auth.getSession.mockResolvedValueOnce({
+        data: { session: { expires_at: expiredAt, user: { id: "u-1" } } },
+        error: null,
+      });
+      mockClient.auth.refreshSession = vi.fn().mockResolvedValueOnce({
+        data: { session: { expires_at: freshAt, user: { id: "u-1" } } },
+        error: null,
+      });
+      tableQueue.company_applications = [{ data: [], error: null }];
+
+      const refreshedRes = await fetchCompanyApplicationsList("u-1");
+      expect(mockClient.auth.refreshSession).toHaveBeenCalledTimes(1);
+      expect(refreshedRes.applications).toEqual([]);
+
+      // 3. Failed refresh throws SESSION_EXPIRED
+      mockClient.auth.getSession.mockResolvedValueOnce({
+        data: { session: { expires_at: expiredAt, user: { id: "u-1" } } },
+        error: null,
+      });
+      mockClient.auth.refreshSession.mockResolvedValueOnce({
+        data: { session: null },
+        error: { message: "refresh_token_not_found" },
+      });
+      await expect(fetchCompanyApplicationsList("u-1")).rejects.toMatchObject({
+        code: "SESSION_EXPIRED",
+        status: 401,
+      });
+
+      // 4. Deduplicates concurrent list fetches for same user and chunks >50 appIds
+      const manyApps = Array.from({ length: 65 }, (_, idx) => ({
+        id: `app-${idx + 1}`,
+        user_id: "u-1",
+        company_name: `Company ${idx + 1}`,
+        job_role: "SDE",
+        application_status: "interested",
+      }));
+      tableQueue.company_applications = [{ data: manyApps, error: null }];
+      const fromCallsBefore = mockClient.from.mock.calls.length;
+
+      const [resA, resB] = await Promise.all([
+        fetchCompanyApplicationsList("u-1"),
+        fetchCompanyApplicationsList("u-1"),
+      ]);
+      expect(resA).toBe(resB);
+      expect(resA.applications).toHaveLength(65);
+      // 1 company_applications call + 5 child tables * 2 chunks (50 + 15) = 11 calls total
+      expect(mockClient.from.mock.calls.length - fromCallsBefore).toBe(11);
+    });
   });
 });

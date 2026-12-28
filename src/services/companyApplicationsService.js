@@ -18,7 +18,13 @@ import {
 } from "../shared/constants/roadmapMappings.js";
 import { DIFFICULTY_LABELS } from "../shared/constants/difficulty.js";
 import { AppError, toAppError } from "../shared/errors.js";
-import { getSupabase } from "../shared/supabaseRegistry.js";
+import { isSessionExpired } from "../shared/services/authService.js";
+import { getSupabase, hasSupabaseClient } from "../shared/supabaseRegistry.js";
+import {
+  ensureSupabaseConfigured,
+  getSupabaseConfigError,
+  isSupabaseConfigured,
+} from "./supabase.js";
 import { calculateCompletionRate } from "../shared/utils/score.js";
 import {
   isValidHttpUrl,
@@ -50,15 +56,64 @@ const VALID_SKILL_CATEGORIES = new Set(SKILL_CATEGORIES.map((c) => c.id));
 const APPLICATION_COLUMNS =
   "id, user_id, company_name, company_website, company_logo_url, job_role, job_location, employment_type, job_description, role_overview, responsibilities, required_qualifications, preferred_qualifications, application_url, application_date, application_deadline, application_status, analysis_status, analysis_ambiguities, analysis_metadata, last_analyzed_at, created_at, updated_at";
 
-async function requireAuthenticatedSessionUser(expectedUserId) {
-  const supabase = getSupabase();
-  const {
-    data: { session },
-    error,
-  } = await supabase.auth.getSession();
+const IN_QUERY_CHUNK_SIZE = 50;
+const inFlightListRequests = new Map();
 
+function ensureRegisteredSupabaseClient() {
+  if (!hasSupabaseClient()) {
+    if (!isSupabaseConfigured) {
+      throw (
+        getSupabaseConfigError() ||
+        new AppError(
+          "Authentication service is not configured. Please check your Supabase environment variables.",
+          { code: "SUPABASE_NOT_CONFIGURED" }
+        )
+      );
+    }
+    ensureSupabaseConfigured();
+  }
+  return getSupabase();
+}
+
+async function requireAuthenticatedSessionUser(expectedUserId) {
+  const supabase = ensureRegisteredSupabaseClient();
+  let sessionRes;
+  try {
+    sessionRes = await supabase.auth.getSession();
+  } catch (err) {
+    throw toAppError(err, "Unable to verify authentication session.");
+  }
+
+  const { data: sessionData, error } = sessionRes || {};
   if (error) {
     throw toAppError(error, "Unable to verify authentication session.");
+  }
+
+  let session = sessionData?.session ?? null;
+
+  if (
+    session &&
+    isSessionExpired(session) &&
+    typeof supabase.auth.refreshSession === "function"
+  ) {
+    let refreshRes;
+    try {
+      refreshRes = await supabase.auth.refreshSession();
+    } catch (refreshErr) {
+      throw toAppError(
+        refreshErr,
+        "Your session has expired. Please log in again."
+      );
+    }
+
+    if (refreshRes?.error || !refreshRes?.data?.session?.user) {
+      throw new AppError("Your session has expired. Please log in again.", {
+        code: "SESSION_EXPIRED",
+        status: 401,
+        cause: refreshRes?.error,
+      });
+    }
+    session = refreshRes.data.session;
   }
 
   const user = session?.user;
@@ -73,6 +128,40 @@ async function requireAuthenticatedSessionUser(expectedUserId) {
   }
 
   return { supabase, user };
+}
+
+async function fetchRowsByApplicationIds(supabase, table, columns, appIds) {
+  if (!Array.isArray(appIds) || appIds.length === 0) {
+    return { data: [], error: null };
+  }
+
+  if (appIds.length <= IN_QUERY_CHUNK_SIZE) {
+    return supabase
+      .from(table)
+      .select(columns)
+      .in("application_id", appIds);
+  }
+
+  const chunks = [];
+  for (let i = 0; i < appIds.length; i += IN_QUERY_CHUNK_SIZE) {
+    chunks.push(appIds.slice(i, i + IN_QUERY_CHUNK_SIZE));
+  }
+
+  const responses = await Promise.all(
+    chunks.map((chunk) =>
+      supabase.from(table).select(columns).in("application_id", chunk)
+    )
+  );
+
+  const firstErr = responses.map((r) => r?.error).find(Boolean) || null;
+  if (firstErr) {
+    return { data: null, error: firstErr };
+  }
+
+  return {
+    data: responses.flatMap((r) => r?.data ?? []),
+    error: null,
+  };
 }
 
 function normalizeOptionalUrl(value) {
@@ -646,77 +735,105 @@ export function buildCompanyApplicationsDashboard({
 
 /**
  * Fetches all company applications and aggregate preparation metrics for the student.
+ * Deduplicates concurrent requests per user and batches child-table `.in()` queries.
  */
 export async function fetchCompanyApplicationsList(expectedUserId) {
-  const { supabase, user } = await requireAuthenticatedSessionUser(expectedUserId);
-  const userId = user.id;
-
-  const { data: applications, error: appsError } = await supabase
-    .from("company_applications")
-    .select(APPLICATION_COLUMNS)
-    .eq("user_id", userId)
-    .order("updated_at", { ascending: false });
-
-  if (appsError) {
-    throw toAppError(appsError, "Unable to load company applications.");
+  const dedupeKey = expectedUserId || "__current__";
+  if (inFlightListRequests.has(dedupeKey)) {
+    return inFlightListRequests.get(dedupeKey);
   }
 
-  const safeApps = applications ?? [];
-  if (safeApps.length === 0) {
-    return buildCompanyApplicationsDashboard({ applications: [] });
+  const runPromise = (async () => {
+    try {
+      const { supabase, user } =
+        await requireAuthenticatedSessionUser(expectedUserId);
+      const userId = user.id;
+
+      const { data: applications, error: appsError } = await supabase
+        .from("company_applications")
+        .select(APPLICATION_COLUMNS)
+        .eq("user_id", userId)
+        .order("updated_at", { ascending: false });
+
+      if (appsError) {
+        throw toAppError(appsError, "Unable to load company applications.");
+      }
+
+      const safeApps = applications ?? [];
+      if (safeApps.length === 0) {
+        return buildCompanyApplicationsDashboard({ applications: [] });
+      }
+
+      const appIds = safeApps.map((a) => a.id);
+
+      const [skillsRes, assessmentsRes, roundsRes, roadmapsRes, topicsRes] =
+        await Promise.all([
+          fetchRowsByApplicationIds(
+            supabase,
+            "application_skills",
+            "id, application_id, requirement_type",
+            appIds
+          ),
+          fetchRowsByApplicationIds(
+            supabase,
+            "application_skill_assessments",
+            "id, application_id, skill_id, learning_status",
+            appIds
+          ),
+          fetchRowsByApplicationIds(
+            supabase,
+            "application_rounds",
+            "id, application_id, round_name, scheduled_at",
+            appIds
+          ),
+          fetchRowsByApplicationIds(
+            supabase,
+            "application_roadmaps",
+            "id, application_id, generation_version, status",
+            appIds
+          ),
+          fetchRowsByApplicationIds(
+            supabase,
+            "application_roadmap_topics",
+            "id, application_id, topic_name, learning_status, completion_status, priority, is_completed, sequence_order",
+            appIds
+          ),
+        ]);
+
+      const firstError = [
+        skillsRes.error,
+        assessmentsRes.error,
+        roundsRes.error,
+        roadmapsRes.error,
+        topicsRes.error,
+      ].filter(Boolean)[0];
+
+      if (firstError) {
+        throw toAppError(
+          firstError,
+          "Unable to load application preparation details."
+        );
+      }
+
+      return buildCompanyApplicationsDashboard({
+        applications: safeApps,
+        skills: skillsRes.data ?? [],
+        assessments: assessmentsRes.data ?? [],
+        rounds: roundsRes.data ?? [],
+        roadmaps: roadmapsRes.data ?? [],
+        topics: topicsRes.data ?? [],
+      });
+    } catch (err) {
+      throw toAppError(err, "Unable to load company applications.");
+    }
+  })();
+
+  inFlightListRequests.set(dedupeKey, runPromise);
+  try {
+    return await runPromise;
+  } finally {
+    inFlightListRequests.delete(dedupeKey);
   }
-
-  const appIds = safeApps.map((a) => a.id);
-
-  const [skillsRes, assessmentsRes, roundsRes, roadmapsRes, topicsRes] =
-    await Promise.all([
-      supabase
-        .from("application_skills")
-        .select("id, application_id, requirement_type")
-        .in("application_id", appIds),
-      supabase
-        .from("application_skill_assessments")
-        .select("id, application_id, skill_id, learning_status")
-        .in("application_id", appIds),
-      supabase
-        .from("application_rounds")
-        .select("id, application_id, round_name, scheduled_at")
-        .in("application_id", appIds),
-      supabase
-        .from("application_roadmaps")
-        .select("id, application_id, generation_version, status")
-        .in("application_id", appIds),
-      supabase
-        .from("application_roadmap_topics")
-        .select(
-          "id, application_id, topic_name, learning_status, completion_status, priority, is_completed, sequence_order"
-        )
-        .in("application_id", appIds),
-    ]);
-
-  const firstError = [
-    skillsRes.error,
-    assessmentsRes.error,
-    roundsRes.error,
-    roadmapsRes.error,
-    topicsRes.error,
-  ].filter(Boolean)[0];
-
-  if (firstError) {
-    throw toAppError(
-      firstError,
-      "Unable to load application preparation details."
-    );
-  }
-
-  return buildCompanyApplicationsDashboard({
-    applications: safeApps,
-    skills: skillsRes.data ?? [],
-    assessments: assessmentsRes.data ?? [],
-    rounds: roundsRes.data ?? [],
-    roadmaps: roadmapsRes.data ?? [],
-    topics: topicsRes.data ?? [],
-  });
 }
 
 /**

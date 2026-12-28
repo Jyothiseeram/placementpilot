@@ -10,6 +10,7 @@ function ErrorState({
   message = "We couldn't load this view right now.",
   onRetry,
   retryLabel = "Try again",
+  isRetrying = false,
   className = "",
 }) {
   return (
@@ -24,7 +25,12 @@ function ErrorState({
       <p className="pp-error-state__message">{message}</p>
       {onRetry ? (
         <div className="pp-error-state__action">
-          <Button variant="outline" onClick={onRetry}>
+          <Button
+            variant="outline"
+            onClick={onRetry}
+            loading={isRetrying}
+            disabled={isRetrying}
+          >
             {retryLabel}
           </Button>
         </div>

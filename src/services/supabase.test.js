@@ -122,6 +122,42 @@ describe("supabase initialization & startup registration", () => {
         VITE_SUPABASE_PUBLISHABLE_KEY: "sb_secret_should_never_be_in_browser",
       }).error?.message
     ).toMatch(/secret or service-role key/i);
+
+    expect(
+      supaModule.validateSupabaseEnv(
+        {
+          VITE_SUPABASE_URL: "http://127.0.0.1:54321",
+          VITE_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test_key",
+        },
+        { hostname: "placementpilot.vercel.app", protocol: "https:" }
+      ).error
+    ).toMatchObject({
+      code: "SUPABASE_NOT_CONFIGURED",
+      message: expect.stringMatching(/localhost address/i),
+    });
+
+    expect(
+      supaModule.validateSupabaseEnv(
+        {
+          VITE_SUPABASE_URL: "http://example-project.supabase.co",
+          VITE_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test_key",
+        },
+        { hostname: "placementpilot.vercel.app", protocol: "https:" }
+      ).error
+    ).toMatchObject({
+      code: "SUPABASE_NOT_CONFIGURED",
+      message: expect.stringMatching(/must use https:\/\//i),
+    });
+
+    expect(
+      supaModule.validateSupabaseEnv({
+        VITE_SUPABASE_URL: ' "https://example-project.supabase.co/" ',
+        VITE_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test_key",
+      })
+    ).toMatchObject({
+      isValid: true,
+      url: "https://example-project.supabase.co",
+    });
   });
 
   it("registers the Supabase client during bootstrapApp before React renders", async () => {

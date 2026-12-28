@@ -3,16 +3,51 @@ import { AppError } from "../shared/errors.js";
 import { setSupabaseClient } from "../shared/supabaseRegistry.js";
 
 function normalizeEnvValue(value) {
-  return typeof value === "string" ? value.trim() : "";
+  if (typeof value !== "string") return "";
+  const trimmed = value.trim();
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
 }
 
-function isValidHttpUrl(value) {
+function isLocalHostname(hostname = "") {
+  const normalized = String(hostname).toLowerCase();
+  return (
+    normalized === "localhost" ||
+    normalized === "127.0.0.1" ||
+    normalized === "0.0.0.0" ||
+    normalized === "[::1]" ||
+    normalized === "::1"
+  );
+}
+
+function parseHttpUrl(value) {
   try {
     const parsed = new URL(value);
-    return parsed.protocol === "http:" || parsed.protocol === "https:";
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      return null;
+    }
+    return parsed;
   } catch {
-    return false;
+    return null;
   }
+}
+
+function getRuntimeLocation(runtimeLocation) {
+  if (runtimeLocation && typeof runtimeLocation === "object") {
+    return runtimeLocation;
+  }
+  if (typeof window !== "undefined" && window.location) {
+    return {
+      hostname: window.location.hostname || "",
+      protocol: window.location.protocol || "",
+    };
+  }
+  return null;
 }
 
 /**
@@ -20,15 +55,16 @@ function isValidHttpUrl(value) {
  * Supports VITE_SUPABASE_PUBLISHABLE_KEY and VITE_SUPABASE_ANON_KEY.
  * Never reads or accepts secret/service-role keys in browser code.
  * @param {Record<string, unknown>} [env]
+ * @param {{ hostname?: string, protocol?: string } | null} [runtimeLocation]
  * @returns {{ isValid: boolean, url: string, key: string, error: AppError | null }}
  */
-export function validateSupabaseEnv(env = import.meta.env) {
-  const url = normalizeEnvValue(env?.VITE_SUPABASE_URL);
+export function validateSupabaseEnv(env = import.meta.env, runtimeLocation = null) {
+  const rawUrl = normalizeEnvValue(env?.VITE_SUPABASE_URL).replace(/\/+$/, "");
   const publishableKey = normalizeEnvValue(env?.VITE_SUPABASE_PUBLISHABLE_KEY);
   const anonKey = normalizeEnvValue(env?.VITE_SUPABASE_ANON_KEY);
   const key = publishableKey || anonKey;
 
-  if (!url && !key) {
+  if (!rawUrl && !key) {
     return {
       isValid: false,
       url: "",
@@ -40,7 +76,7 @@ export function validateSupabaseEnv(env = import.meta.env) {
     };
   }
 
-  if (!url) {
+  if (!rawUrl) {
     return {
       isValid: false,
       url: "",
@@ -52,10 +88,11 @@ export function validateSupabaseEnv(env = import.meta.env) {
     };
   }
 
-  if (!isValidHttpUrl(url)) {
+  const parsedUrl = parseHttpUrl(rawUrl);
+  if (!parsedUrl) {
     return {
       isValid: false,
-      url,
+      url: rawUrl,
       key,
       error: new AppError(
         "Authentication service is misconfigured. VITE_SUPABASE_URL must be a valid http(s) URL.",
@@ -63,6 +100,38 @@ export function validateSupabaseEnv(env = import.meta.env) {
       ),
     };
   }
+
+  const loc = getRuntimeLocation(runtimeLocation);
+  const runningOnNonLocalOrigin = Boolean(loc?.hostname && !isLocalHostname(loc.hostname));
+  if (runningOnNonLocalOrigin && isLocalHostname(parsedUrl.hostname)) {
+    return {
+      isValid: false,
+      url: rawUrl,
+      key,
+      error: new AppError(
+        "Supabase is misconfigured for production: VITE_SUPABASE_URL points to a localhost address. Configure your cloud Supabase project URL in Vercel environment variables.",
+        { code: "SUPABASE_NOT_CONFIGURED" }
+      ),
+    };
+  }
+
+  if (
+    runningOnNonLocalOrigin &&
+    loc?.protocol === "https:" &&
+    parsedUrl.protocol !== "https:"
+  ) {
+    return {
+      isValid: false,
+      url: rawUrl,
+      key,
+      error: new AppError(
+        "Supabase is misconfigured for production: VITE_SUPABASE_URL must use https:// when served over HTTPS.",
+        { code: "SUPABASE_NOT_CONFIGURED" }
+      ),
+    };
+  }
+
+  const url = rawUrl;
 
   if (!key) {
     return {

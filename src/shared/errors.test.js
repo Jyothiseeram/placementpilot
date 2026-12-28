@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { AppError, toAppError } from "./errors.js";
+import {
+  AppError,
+  isNetworkFetchError,
+  isNonRetryableQueryError,
+  toAppError,
+} from "./errors.js";
 
 describe("errors", () => {
   it("preserves an existing AppError instance", () => {
@@ -16,5 +21,34 @@ describe("errors", () => {
 
     const fromString = toAppError("Network timeout");
     expect(fromString.message).toBe("Network timeout");
+  });
+
+  it("normalizes browser and PostgREST TypeError: Failed to fetch into NETWORK_ERROR", () => {
+    const rawTypeError = new TypeError("Failed to fetch");
+    expect(isNetworkFetchError(rawTypeError)).toBe(true);
+
+    const fromTypeError = toAppError(rawTypeError);
+    expect(fromTypeError.code).toBe("NETWORK_ERROR");
+    expect(fromTypeError.status).toBe(0);
+    expect(fromTypeError.message).toMatch(/unable to reach the server/i);
+
+    const postgrestFetchError = {
+      message: "TypeError: Failed to fetch",
+      details: "",
+      hint: "",
+      code: "",
+      status: 0,
+    };
+    const fromPostgrest = toAppError(postgrestFetchError);
+    expect(fromPostgrest.code).toBe("NETWORK_ERROR");
+    expect(fromPostgrest.message).not.toMatch(/^TypeError:/);
+  });
+
+  it("identifies non-retryable query errors cleanly", () => {
+    expect(isNonRetryableQueryError({ code: "NETWORK_ERROR" })).toBe(true);
+    expect(isNonRetryableQueryError({ code: "SUPABASE_NOT_CONFIGURED" })).toBe(true);
+    expect(isNonRetryableQueryError({ code: "UNAUTHENTICATED", status: 401 })).toBe(true);
+    expect(isNonRetryableQueryError({ status: 404 })).toBe(true);
+    expect(isNonRetryableQueryError({ status: 500, code: "500" })).toBe(false);
   });
 });

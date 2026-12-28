@@ -89,6 +89,7 @@ function CompanyApplications() {
     overview,
     applications,
     isLoading,
+    isRetrying,
     error,
     refetch,
     createApplication,
@@ -330,6 +331,7 @@ function CompanyApplications() {
             }
             onRetry={() => refetch()}
             retryLabel="Retry Loading Applications"
+            isRetrying={isRetrying}
           />
         </Card>
       </div>

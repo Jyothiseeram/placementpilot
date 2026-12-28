@@ -1,3 +1,4 @@
+import { useCallback } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createCompanyApplication,
@@ -14,6 +15,7 @@ import {
 } from "../services/companyApplicationsService.js";
 import { syncGlobalProgressAcrossApplications } from "../services/progressSyncService.js";
 import { queryKeys } from "../shared/constants/queryKeys.js";
+import { toAppError } from "../shared/errors.js";
 import { useAuth } from "./useAuth.js";
 
 /**
@@ -21,14 +23,21 @@ import { useAuth } from "./useAuth.js";
  */
 export function useCompanyApplications() {
   const queryClient = useQueryClient();
-  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
+  const { user, isAuthenticated, isLoading: authLoading, authError } = useAuth();
   const userId = user?.id ?? null;
 
   const listQuery = useQuery({
     queryKey: queryKeys.companies.list(userId || "anonymous"),
     queryFn: () => fetchCompanyApplicationsList(userId),
-    enabled: Boolean(!authLoading && isAuthenticated && userId),
+    enabled: Boolean(!authLoading && isAuthenticated && userId && !authError),
   });
+
+  const refetchApplications = useCallback(() => {
+    if (listQuery.isFetching) {
+      return Promise.resolve();
+    }
+    return listQuery.refetch();
+  }, [listQuery]);
 
   async function invalidateCompaniesAndDashboard() {
     if (!userId) return;
@@ -82,6 +91,12 @@ export function useCompanyApplications() {
     onSuccess: invalidateCompaniesAndDashboard,
   });
 
+  const normalizedError = authError
+    ? toAppError(authError)
+    : listQuery.error
+      ? toAppError(listQuery.error, "Unable to load company applications.")
+      : null;
+
   return {
     overview: listQuery.data?.overview ?? {
       totalApplications: 0,
@@ -93,10 +108,12 @@ export function useCompanyApplications() {
     },
     applications: listQuery.data?.applications ?? [],
     isLoading:
-      authLoading || (Boolean(isAuthenticated && userId) && listQuery.isLoading),
+      authLoading ||
+      (Boolean(isAuthenticated && userId && !authError) && listQuery.isLoading),
     isFetching: listQuery.isFetching,
-    error: listQuery.error ?? null,
-    refetch: listQuery.refetch,
+    isRetrying: Boolean(normalizedError && listQuery.isFetching),
+    error: normalizedError,
+    refetch: refetchApplications,
     createApplication: createMutation.mutateAsync,
     isCreating: createMutation.isPending,
     updateApplication: updateMutation.mutateAsync,
@@ -119,7 +136,7 @@ export function useCompanyApplications() {
  */
 export function useCompanyApplicationDetail(applicationId) {
   const queryClient = useQueryClient();
-  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
+  const { user, isAuthenticated, isLoading: authLoading, authError } = useAuth();
   const userId = user?.id ?? null;
 
   const detailQuery = useQuery({
@@ -128,8 +145,17 @@ export function useCompanyApplicationDetail(applicationId) {
       applicationId || ""
     ),
     queryFn: () => fetchCompanyApplicationDetail(userId, applicationId),
-    enabled: Boolean(!authLoading && isAuthenticated && userId && applicationId),
+    enabled: Boolean(
+      !authLoading && isAuthenticated && userId && applicationId && !authError
+    ),
   });
+
+  const refetchDetail = useCallback(() => {
+    if (detailQuery.isFetching) {
+      return Promise.resolve();
+    }
+    return detailQuery.refetch();
+  }, [detailQuery]);
 
   async function invalidateAll() {
     if (!userId) return;
@@ -196,15 +222,22 @@ export function useCompanyApplicationDetail(applicationId) {
     onSuccess: invalidateAll,
   });
 
+  const normalizedError = authError
+    ? toAppError(authError)
+    : detailQuery.error
+      ? toAppError(detailQuery.error, "Unable to load company application details.")
+      : null;
+
   return {
     detail: detailQuery.data ?? null,
     isLoading:
       authLoading ||
-      (Boolean(isAuthenticated && userId && applicationId) &&
+      (Boolean(isAuthenticated && userId && applicationId && !authError) &&
         detailQuery.isLoading),
     isFetching: detailQuery.isFetching,
-    error: detailQuery.error ?? null,
-    refetch: detailQuery.refetch,
+    isRetrying: Boolean(normalizedError && detailQuery.isFetching),
+    error: normalizedError,
+    refetch: refetchDetail,
     updateApplication: updateAppMutation.mutateAsync,
     isUpdating: updateAppMutation.isPending,
     updateStatus: statusMutation.mutateAsync,
